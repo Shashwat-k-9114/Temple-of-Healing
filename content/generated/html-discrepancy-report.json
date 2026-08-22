@@ -1,10 +1,19 @@
 {
-  "generatedAt": "2026-08-22T11:23:25.584Z",
-  "summary": "index.html contains 51 technique entries; the canonical Word guide defines 67. 23 names match directly, 28 exist only in index.html (not part of the 67 canonical techniques and were NOT imported), and 44 canonical techniques have no counterpart in index.html at all.",
-  "htmlEntryCount": 51,
+  "generatedAt": "2026-08-22T15:50:36.375Z",
+  "methodology": "htmlTechniqueRecordCount is the length of the literal `const TECHNIQUES = [...]` array in index.html, evaluated as real JS values (not a text regex). auxiliaryPickerOptionCount counts UI-only options concatenated onto a *separate* options array at render time (e.g. an experience-log picker's 'Something not listed here' entry) — these are never technique records and are always excluded from every comparison below.",
+  "summary": "index.html's TECHNIQUES array contains 50 real technique records (plus 1 auxiliary UI picker option, excluded from all comparisons below); the canonical Word guide defines 67 techniques. 23 names match directly, 27 exist only in index.html (not part of the 67 canonical techniques and were NOT imported), and 44 canonical techniques have no counterpart in index.html at all.",
+  "htmlTechniqueRecordCount": 50,
+  "auxiliaryPickerOptionCount": 1,
+  "auxiliaryPickerOptions": [
+    {
+      "id": "other",
+      "name": "Something not listed here",
+      "context": ".concat([{ id: \"other\", name: \"Something not listed here\" }])"
+    }
+  ],
   "canonicalEntryCount": 67,
   "matchedCount": 23,
-  "htmlOnlyCount": 28,
+  "htmlOnlyCount": 27,
   "canonicalOnlyCount": 44,
   "htmlOnlyEntries": [
     {
@@ -114,10 +123,6 @@
     {
       "id": "music-therapy",
       "name": "Music Therapy"
-    },
-    {
-      "id": "other",
-      "name": "Something not listed here"
     }
   ],
   "canonicalOnlyEntries": [
@@ -458,5 +463,6 @@
       "canonicalName": "Aromatherapy (Sugandh Chikitsa)",
       "slug": "aromatherapy-sugandh-chikitsa"
     }
-  ]
+  ],
+  "htmlEntryCount": 50
 }

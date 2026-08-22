@@ -39,7 +39,7 @@ export async function SiteHeader() {
           <span className="hidden font-display text-xl text-ink-900 sm:inline">Temple of Healing</span>
         </Link>
 
-        <nav aria-label="Primary" className="hidden md:flex items-center gap-6 font-mono text-xs uppercase tracking-wide text-ink-500">
+        <nav aria-label="Primary" className="hidden lg:flex items-center gap-6 font-mono text-xs uppercase tracking-wide text-ink-500">
           {links.map((link) => (
             <Link key={link.href} href={link.href} className="hover:text-ink-900 transition-colors">
               {link.label}

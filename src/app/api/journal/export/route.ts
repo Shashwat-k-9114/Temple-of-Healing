@@ -1,10 +1,19 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { checkRateLimit } from "@/lib/rate-limit";
 
 export async function GET() {
   const session = await auth();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const rate = checkRateLimit(`export:journal:${session.user.id}`, 20, 60 * 60_000);
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { error: "Too many export requests. Please try again later." },
+      { status: 429, headers: { "Retry-After": String(Math.ceil(rate.retryAfterMs / 1000)) } }
+    );
+  }
 
   const entries = await prisma.journalEntry.findMany({
     where: { userId: session.user.id },

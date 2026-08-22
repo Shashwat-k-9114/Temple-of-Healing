@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { IntakeAnswersSchema, PartialIntakeAnswersSchema, type PartialIntakeAnswers } from "@/lib/intake/schema";
 import { rankTechniques, ENGINE_VERSION, type RecommendationTechniqueInput } from "@/lib/recommendation/engine";
 import { categoryToSlug } from "@/lib/content/techniques";
+import { enforceRateLimit } from "@/lib/rate-limit";
 
 export async function saveIntakeDraft(
   intakeId: string | null,
@@ -60,11 +61,25 @@ export async function submitIntakeAndGetRecommendations(
     redirect("/sign-in?callbackUrl=/guided");
   }
 
+  // A recommendation run touches the technique table + writes several rows;
+  // cap how often one user can generate fresh runs.
+  enforceRateLimit(`intake:submit:${session.user.id}`, 10, 60 * 60_000);
+
   const answers = IntakeAnswersSchema.parse(rawAnswers);
 
-  const intake = intakeId
+  // intakeId is client-supplied (round-tripped through the wizard's local
+  // state) — never trust it without checking ownership first, or a signed-in
+  // user could overwrite and submit another user's in-progress intake by
+  // passing their id here.
+  let ownedIntakeId: string | null = null;
+  if (intakeId) {
+    const existing = await prisma.guidedIntake.findUnique({ where: { id: intakeId }, select: { id: true, userId: true } });
+    if (existing && existing.userId === session.user.id) ownedIntakeId = existing.id;
+  }
+
+  const intake = ownedIntakeId
     ? await prisma.guidedIntake.update({
-        where: { id: intakeId },
+        where: { id: ownedIntakeId },
         data: { answers, status: "SUBMITTED" },
       })
     : await prisma.guidedIntake.create({

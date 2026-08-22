@@ -71,7 +71,10 @@ export default async function TechniquePage({ params }: TechniquePageProps) {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      {/* JSON.stringify doesn't escape "</script>"; a source text containing it
+          could otherwise break out of this tag, so escape "<" defensively even
+          though this data comes from our own validated content, not user input. */}
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
 
       <nav aria-label="Breadcrumb" className="mb-6 font-mono text-xs uppercase tracking-wide text-ink-400">
         <ol className="flex flex-wrap items-center gap-2">

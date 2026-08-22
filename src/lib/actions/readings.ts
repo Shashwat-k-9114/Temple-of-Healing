@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { storeMedia, deleteLocalMedia, deleteBlobMedia } from "@/lib/storage/media";
+import { enforceRateLimit } from "@/lib/rate-limit";
 
 const KIND_TO_CONSENT = {
   VOICE_REFERENCE: "VOICE_UPLOAD",
@@ -16,6 +17,8 @@ type ReadingKind = keyof typeof KIND_TO_CONSENT;
 export async function uploadReadingMedia(kind: ReadingKind, formData: FormData) {
   const session = await auth();
   if (!session) throw new Error("You must be signed in.");
+
+  enforceRateLimit(`upload:reading:${session.user.id}`, 20, 60 * 60_000);
 
   const consented = formData.get("consent") === "on";
   if (!consented) throw new Error("Consent is required before uploading.");

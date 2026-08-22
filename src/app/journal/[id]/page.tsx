@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { updateJournalEntry } from "@/lib/actions/journal";
 import { JournalEntryForm } from "@/components/journal-entry-form";
 import { DeleteJournalEntryButton } from "@/components/delete-journal-entry-button";
+import { isMediaUploadEnabled } from "@/lib/storage/media";
 
 export const metadata: Metadata = { title: "Journal entry" };
 
@@ -61,6 +62,7 @@ export default async function JournalEntryPage({ params }: { params: Promise<{ i
             notes: entry.notes,
             techniqueIds: entry.techniques.map((t) => t.techniqueId),
           }}
+          mediaUploadEnabled={isMediaUploadEnabled()}
         />
       </div>
     </div>

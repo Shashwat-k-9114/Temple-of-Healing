@@ -7,6 +7,12 @@ import { writeFileSync } from "node:fs";
 import path from "node:path";
 import { prisma } from "@/lib/prisma";
 import { authConfig } from "@/lib/auth.config";
+import { checkRateLimit } from "@/lib/rate-limit";
+
+function clientIpFrom(request: Request): string {
+  const forwarded = request.headers.get("x-forwarded-for");
+  return forwarded?.split(",")[0]?.trim() || "unknown";
+}
 
 /**
  * Auth strategy for this app:
@@ -36,6 +42,16 @@ const providers: NextAuthConfig["providers"] = [
     sendVerificationRequest: hasRealEmailServer
       ? undefined
       : async ({ identifier, url }) => {
+          // Rate-limited per email address: 5 sign-in link requests per 15
+          // minutes. Prevents a caller from using the sign-in form to spam
+          // an arbitrary address, and bounds how many valid tokens can be
+          // outstanding for one identifier at a time.
+          const result = checkRateLimit(`auth:magic-link:${identifier.toLowerCase()}`, 5, 15 * 60_000);
+          if (!result.allowed) {
+            console.log(`[auth] rate-limited magic-link request for ${identifier} (retry in ${Math.ceil(result.retryAfterMs / 1000)}s)`);
+            return;
+          }
+
           console.log("\n──────────────────────────────────────────────");
           console.log(`  Demo mode: no EMAIL_SERVER configured.`);
           console.log(`  Sign-in link for ${identifier}:`);
@@ -60,7 +76,14 @@ if (demoLoginEnabled) {
       id: "demo-guest",
       name: "Demo guest",
       credentials: {},
-      async authorize() {
+      async authorize(_credentials, request) {
+        // Generous but present: bounds repeated demo-account sign-in
+        // attempts from one source without affecting normal use (this
+        // provider always resolves to the same non-privileged demo user).
+        const ip = clientIpFrom(request);
+        const result = checkRateLimit(`auth:demo-guest:${ip}`, 20, 60 * 60_000);
+        if (!result.allowed) return null;
+
         const demoEmail = "demo-guest@temple-of-healing.local";
         const user = await prisma.user.upsert({
           where: { email: demoEmail },

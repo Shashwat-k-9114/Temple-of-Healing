@@ -34,11 +34,14 @@ export function JournalEntryForm({
   techniqueOptions,
   initialValues,
   submitLabel,
+  mediaUploadEnabled = true,
 }: {
   action: (formData: FormData) => void | Promise<void>;
   techniqueOptions: JournalTechniqueOption[];
   initialValues?: JournalEntryFormValues;
   submitLabel: string;
+  /** False when this deployment has no durable media storage configured — see src/lib/storage/media.ts. */
+  mediaUploadEnabled?: boolean;
 }) {
   const today = new Date().toISOString().slice(0, 10);
 
@@ -202,7 +205,11 @@ export function JournalEntryForm({
         <label htmlFor="voiceNote" className="block text-sm font-medium text-ink-700">
           Voice attachment (optional)
         </label>
-        <input id="voiceNote" ref={fileInputRef} type="file" accept="audio/*" className="mt-1 text-sm text-ink-500" />
+        {mediaUploadEnabled ? (
+          <input id="voiceNote" ref={fileInputRef} type="file" accept="audio/*" className="mt-1 text-sm text-ink-500" />
+        ) : (
+          <p className="mt-1 text-sm text-ink-400">Voice attachments are temporarily unavailable on this deployment.</p>
+        )}
       </div>
 
       <button

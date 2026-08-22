@@ -3,6 +3,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { createJournalEntry } from "@/lib/actions/journal";
 import { JournalEntryForm } from "@/components/journal-entry-form";
+import { isMediaUploadEnabled } from "@/lib/storage/media";
 
 export const metadata: Metadata = { title: "New journal entry" };
 
@@ -32,6 +33,7 @@ export default async function NewJournalEntryPage({ searchParams }: { searchPara
           techniqueOptions={techniques}
           submitLabel="Save entry"
           initialValues={preselected ? { entryDate: new Date().toISOString(), techniqueIds: [preselected.id] } : undefined}
+          mediaUploadEnabled={isMediaUploadEnabled()}
         />
       </div>
     </div>

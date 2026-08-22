@@ -1,7 +1,9 @@
 import { test, expect } from "@playwright/test";
 import { signInViaMagicLink } from "./helpers/auth";
 
-test("signed-in user completes typed guided discovery, reviews answers, gets explainable recommendations, and saves one", async ({ page }) => {
+test("signed-in user completes typed guided discovery, reviews answers, gets explainable recommendations, and saves one", async ({
+  page,
+}) => {
   const email = `e2e-guided-${Date.now()}@example.com`;
   await signInViaMagicLink(page, email);
   await expect(page).toHaveURL(/dashboard/);
@@ -35,7 +37,10 @@ test("signed-in user completes typed guided discovery, reviews answers, gets exp
   await expect(firstCard.getByRole("combobox")).toBeVisible();
 
   await page.goto("/dashboard");
-  const plannedStat = page.locator("div").filter({ hasText: /planned/i }).filter({ hasText: "1" });
+  const plannedStat = page
+    .locator("div")
+    .filter({ hasText: /planned/i })
+    .filter({ hasText: "1" });
   await expect(plannedStat.first()).toBeVisible();
 });
 

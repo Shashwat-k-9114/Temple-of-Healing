@@ -1,0 +1,7 @@
+# Always check out text files with LF line endings, regardless of the local
+# core.autocrlf setting. Without this, a fresh checkout on Windows converts
+# every LF-committed file to CRLF, which then fails `prettier --check` (and
+# any other LF-assuming tooling) even though nothing about the file content
+# actually changed — a false "clean checkout is broken" signal that has
+# nothing to do with the app itself.
+* text=auto eol=lf

@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { uploadReadingMedia } from "@/lib/actions/readings";
 import { ReadingUploadForm } from "@/components/reading-upload-form";
 import { DeleteReadingButton } from "@/components/delete-reading-button";
+import { isMediaUploadEnabled } from "@/lib/storage/media";
 
 export const metadata: Metadata = { title: "Readings" };
 
@@ -32,6 +33,12 @@ export default async function ReadingsPage() {
   const session = await auth();
   if (!session) return null;
 
+  // Never silently fall back to ephemeral local disk in production: if this
+  // is a production runtime and no durable storage (BLOB_READ_WRITE_TOKEN)
+  // is configured, disable uploads entirely rather than accept a file that
+  // storeMedia() would refuse anyway — see src/lib/storage/media.ts.
+  const storageAvailable = isMediaUploadEnabled();
+
   const assets = await prisma.mediaAsset.findMany({
     where: { userId: session.user.id, kind: { in: ["VOICE_REFERENCE", "FACE_REFERENCE", "PALM_REFERENCE"] } },
     orderBy: { createdAt: "desc" },
@@ -46,6 +53,13 @@ export default async function ReadingsPage() {
         for this deployment, so nothing you upload here is analyzed, scored, or interpreted. It is stored as personal reference material
         only, visible to no one but you, and you can delete it at any time.
       </p>
+
+      {!storageAvailable && (
+        <div role="alert" className="mt-6 rounded-md border border-ember-500 bg-ember-500/10 p-4 text-sm text-ember-600">
+          Uploads are temporarily unavailable on this deployment: no durable storage is configured. Existing files below are unaffected.
+          Please try again later, or contact the site operator if this persists.
+        </div>
+      )}
 
       <div className="mt-8 space-y-8">
         {SECTIONS.map((section) => {
@@ -79,7 +93,11 @@ export default async function ReadingsPage() {
               )}
 
               <div className="mt-3">
-                <ReadingUploadForm action={boundAction} accept={section.accept} label={section.title.toLowerCase()} />
+                {storageAvailable ? (
+                  <ReadingUploadForm action={boundAction} accept={section.accept} label={section.title.toLowerCase()} />
+                ) : (
+                  <p className="text-sm text-ink-400">Upload disabled — see notice above.</p>
+                )}
               </div>
             </section>
           );

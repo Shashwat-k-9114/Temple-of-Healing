@@ -3,16 +3,22 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "postinstall": "prisma generate",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
     "content:ingest": "tsx scripts/ingest/parse-docx.ts",
+    "content:compare-html": "tsx scripts/ingest/compare-html-source.ts",
+    "content:audit": "tsx scripts/ingest/audit-inconsistencies.ts",
+    "content:check-drift": "tsx scripts/ingest/check-drift.ts",
+    "content:verify": "npm run content:ingest && npm run content:compare-html && npm run content:audit",
     "db:seed": "tsx prisma/seed.ts",
     "test:unit": "vitest run",
     "test:e2e": "playwright test",
     "typecheck": "tsc --noEmit",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "dependencies": {
     "@auth/prisma-adapter": "^2.11.3",

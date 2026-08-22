@@ -6,6 +6,7 @@ import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { storeMedia, deleteLocalMedia, deleteBlobMedia } from "@/lib/storage/media";
+import { enforceRateLimit } from "@/lib/rate-limit";
 
 const JournalEntrySchema = z.object({
   entryDate: z.string().min(1),
@@ -34,6 +35,7 @@ function parseFormData(formData: FormData) {
 async function attachVoiceNote(userId: string, formData: FormData): Promise<string | null> {
   const file = formData.get("voiceNote");
   if (!(file instanceof File) || file.size === 0) return null;
+  enforceRateLimit(`upload:journal-voice:${userId}`, 20, 60 * 60_000);
   const stored = await storeMedia(userId, file);
   const asset = await prisma.mediaAsset.create({
     data: {
@@ -79,11 +81,12 @@ export async function updateJournalEntry(entryId: string, formData: FormData) {
   const session = await auth();
   if (!session) throw new Error("You must be signed in.");
 
-  const existing = await prisma.journalEntry.findUnique({ where: { id: entryId } });
+  const existing = await prisma.journalEntry.findUnique({ where: { id: entryId }, include: { voiceAttachment: true } });
   if (!existing || existing.userId !== session.user.id) throw new Error("Entry not found.");
 
   const data = parseFormData(formData);
   const newVoiceAttachmentId = await attachVoiceNote(session.user.id, formData);
+  const replacingVoiceNote = newVoiceAttachmentId != null && existing.voiceAttachment != null;
 
   await prisma.journalEntryTechnique.deleteMany({ where: { journalEntryId: entryId } });
   await prisma.journalEntry.update({
@@ -100,6 +103,15 @@ export async function updateJournalEntry(entryId: string, formData: FormData) {
       techniques: { create: data.techniqueIds.map((techniqueId) => ({ techniqueId })) },
     },
   });
+
+  // Clean up the replaced voice note's underlying file and row now that the
+  // entry no longer references it — otherwise a re-upload orphans the old
+  // object in storage forever.
+  if (replacingVoiceNote && existing.voiceAttachment) {
+    if (existing.voiceAttachment.adapter === "LOCAL_DEV") deleteLocalMedia(existing.voiceAttachment.storagePath);
+    else await deleteBlobMedia(existing.voiceAttachment.storagePath);
+    await prisma.mediaAsset.delete({ where: { id: existing.voiceAttachment.id } }).catch(() => {});
+  }
 
   // No redirect here deliberately: we're already on /journal/[id], and
   // redirecting to the same URL a form just posted to made React's

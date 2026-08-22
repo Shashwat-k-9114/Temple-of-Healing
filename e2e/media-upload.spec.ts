@@ -14,10 +14,7 @@ test("uploads and deletes an optional private media asset with consent and valid
   await faceSection.locator('input[type="file"]').setInputFiles({
     name: "test-face.png",
     mimeType: "image/png",
-    buffer: Buffer.from(
-      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
-      "base64"
-    ),
+    buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=", "base64"),
   });
   await faceSection.getByRole("checkbox").check();
   await expect(uploadButton).toBeEnabled();

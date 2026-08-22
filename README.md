@@ -15,7 +15,9 @@ Built with Next.js 16 (App Router, Turbopack), React 19, TypeScript (strict), Ta
 - [Auth &amp; demo mode](#auth--demo-mode)
 - [Data model](#data-model)
 - [Testing](#testing)
+- [Continuous integration](#continuous-integration)
 - [Deployment](#deployment)
+- [Security](#security)
 - [Privacy &amp; data handling](#privacy--data-handling)
 - [Known limitations](#known-limitations)
 - [Discrepancy report: prototype vs. canonical content](#discrepancy-report-prototype-vs-canonical-content)
@@ -27,12 +29,13 @@ Built with Next.js 16 (App Router, Turbopack), React 19, TypeScript (strict), Ta
 Requirements: Node 22+, npm, Docker Desktop (for local Postgres).
 
 ```bash
-# 1. Install dependencies
-npm install
-
-# 2. Copy env and start Postgres
+# 1. Copy env and start Postgres FIRST — see note below on why this comes
+#    before `npm install`.
 cp .env.example .env      # already has a generated AUTH_SECRET if you keep the committed .env
 docker compose up -d
+
+# 2. Install dependencies
+npm install
 
 # 3. Apply the schema
 npx prisma migrate dev
@@ -45,6 +48,14 @@ npm run db:seed           # loads that JSON into Postgres
 npm run dev                # http://localhost:3000
 ```
 
+`.env` is created _before_ `npm install` deliberately: installing runs a `postinstall`
+script (`prisma generate`) that reads `DATABASE_URL` while generating the Prisma Client.
+If you install first and create `.env` afterward, running `npx prisma migrate dev` (which
+regenerates the client itself) or a manual `npx prisma generate` afterward fixes it — this
+only matters for the exact command sequence, not for anything about the schema or code.
+
+````
+
 Sign in with **"Continue as demo guest"** on `/sign-in` — no email required. Real magic-link
 sign-in also works out of the box: since no `EMAIL_SERVER` is configured by default, the
 generated sign-in link is printed to the terminal instead of emailed (look for the boxed
@@ -54,7 +65,7 @@ To explore the editorial admin surface (`/admin`), promote an account you've sig
 
 ```bash
 npx tsx scripts/promote-admin.ts you@example.com
-```
+````
 
 (then sign out and back in — role changes only take effect on a fresh session token).
 
@@ -173,14 +184,14 @@ this in-app review-and-apply flow.
 
 `src/lib/recommendation/engine.ts` — deterministic and rules-based on purpose, not an LLM call:
 
-| Factor | Weight | What it checks |
-|---|---|---|
-| Goal match | 40 | Overlap between selected goals and the technique's derived tags |
-| Touch comfort | 15 | Hands-on techniques vs. stated touch preference |
-| Intensity | 15 | Keyword-estimated intensity (gentle/moderate/intensive) vs. preference |
-| Category preference | 10 | Stated category preference, if any |
-| Time fit | 10 | Parsed minutes from "Typical Duration/Frequency" vs. time available |
-| Spiritual openness | 10 | Only applies to Emotional & Spiritual techniques; scaled by a 1–5 slider |
+| Factor              | Weight | What it checks                                                           |
+| ------------------- | ------ | ------------------------------------------------------------------------ |
+| Goal match          | 40     | Overlap between selected goals and the technique's derived tags          |
+| Touch comfort       | 15     | Hands-on techniques vs. stated touch preference                          |
+| Intensity           | 15     | Keyword-estimated intensity (gentle/moderate/intensive) vs. preference   |
+| Category preference | 10     | Stated category preference, if any                                       |
+| Time fit            | 10     | Parsed minutes from "Typical Duration/Frequency" vs. time available      |
+| Spiritual openness  | 10     | Only applies to Emotional & Spiritual techniques; scaled by a 1–5 slider |
 
 Every run stores its `engineVersion` and factor-level breakdown (`RecommendationReason.factors`)
 so a result is always explainable after the fact. Safety handling: user-flagged cautions (e.g.
@@ -227,8 +238,23 @@ for every applied content import).
 
 ## Testing
 
-**Unit** (`npm run test:unit`, Vitest): recommendation engine (8 tests) and content/library-filter
-validation (13 tests) — 21 total.
+**Unit/integration** (`npm run test:unit`, Vitest): 74 tests across 8 files —
+
+- Recommendation engine (8) and content/library-filter validation (13).
+- HTML-discrepancy extraction and the ten-inconsistency content audit (14 + 9), including
+  regression coverage proving a UI-only picker option (`"Something not listed here"`) can never
+  be miscounted as a technique.
+- Media storage adapter selection, MIME/magic-byte validation, and the production fail-closed
+  behavior when durable storage isn't configured (12).
+- The in-memory rate limiter (5).
+- **Authorization/data-isolation, against a real Postgres database (13)** — proves, for real
+  rows created by two distinct users: User B cannot delete or edit User A's saved path items or
+  reorder using A's technique id; User B cannot read, edit, or delete User A's journal entries;
+  User B cannot delete User A's uploaded media; a client-supplied `intakeId` belonging to User A
+  cannot be hijacked by User B (the fixed IDOR — see Security section); admin-only actions
+  (`toggleTechniquePublishState`, `runContentImport`) reject both a signed-in non-admin and an
+  unauthenticated caller; and in every case the _other_ user's underlying row is asserted
+  unchanged afterward, not just that the call itself was rejected (see [Security](#security)).
 
 **End-to-end** (`npm run test:e2e`, Playwright, Chromium): 20 scenarios across 8 spec files —
 anonymous library browse/search/filter/detail, typed guided discovery through to saved
@@ -237,7 +263,10 @@ full journal CRUD (create/edit/search/export/delete) linked to multiple techniqu
 media upload-and-delete with consent gating, non-admin route/action blocking, admin content
 review with the 67/22/10/35 count check, keyboard-only navigation, reduced-motion, resilience
 with `MediaRecorder`/`getUserMedia` unavailable, and no-horizontal-overflow checks at five
-viewports (320/375/768/1280/1920px) with a captured screenshot at each.
+viewports (320/375/768/1280/1920px) with a captured screenshot at each. A separate manual pass
+(not part of the committed suite) additionally inspected every principal surface — including
+authenticated pages, the admin import review, and dialogs/empty/validation/error states — at
+320/390/768/1366/1440/1920px; it caught and fixed two real layout bugs (see below).
 
 Sign-in in tests uses the same magic-link flow a real user would, via a test-only escape hatch:
 when `E2E_WRITE_AUTH_LINK=true` (set by `playwright.config.ts`'s `webServer.env`, never in a real
@@ -253,6 +282,14 @@ Two real bugs were caught and fixed by this suite during development, not just s
    stacking-context bug (a `position: relative` hero section elsewhere in the DOM was painting
    above the header's absolutely-positioned panel because the header itself never established
    its own stacking context). Fixed by giving the header an explicit `z-30`.
+3. The desktop nav (`hidden md:flex`) plus a signed-in user's email address and sign-out button
+   didn't actually fit in a 768px-wide tablet viewport, forcing horizontal scroll on every
+   authenticated page. Fixed by raising the breakpoint to `lg:` (1024px) for both the desktop
+   nav and its complementary mobile-hamburger trigger, so the tablet width gets the hamburger
+   menu instead of a nav bar that doesn't fit.
+4. The native `<input type="file">` on `/readings`' upload forms had no width constraint, so its
+   intrinsic rendered width forced a few pixels of horizontal overflow at the narrowest (320px)
+   viewport. Fixed with `max-w-full`.
 
 ---
 
@@ -260,18 +297,78 @@ Two real bugs were caught and fixed by this suite during development, not just s
 
 Target: Vercel + a managed Postgres (Vercel Postgres, Neon, Supabase, etc.).
 
-1. Provision Postgres, set `DATABASE_URL`.
-2. Set `AUTH_SECRET` (generate with `npx auth secret`) and `AUTH_URL` to the production origin.
-3. Set `EMAIL_SERVER`/`EMAIL_FROM` for real magic-link delivery, or leave unset only for a
-   deliberately-labeled demo deployment.
-4. Set `BLOB_READ_WRITE_TOKEN` (Vercel Blob) for durable media storage — without it, uploads
-   write to local disk (`.local-storage/`), which does **not** survive across serverless
-   instances or redeploys and is only appropriate for local development.
-5. Run `npx prisma migrate deploy` against the production database, then `npm run db:seed` once.
+1. Set `DATABASE_URL`, `AUTH_SECRET` (generate with `npx auth secret`), `EMAIL_SERVER`/
+   `EMAIL_FROM`, and `BLOB_READ_WRITE_TOKEN` as real deployment-platform environment variables
+   **before** the platform runs `npm install` — the `postinstall` script (`prisma generate`)
+   reads `DATABASE_URL` while generating the client. Vercel and most other platforms already
+   apply project env vars before running install/build commands, so this is the default, not
+   an extra step.
+2. Set `AUTH_URL` to the production origin.
+3. Provision Postgres and apply the schema: `npx prisma migrate deploy`, then `npm run db:seed`
+   once.
+4. If `EMAIL_SERVER` is left unset, the deployment runs in demo/console-link mode — fine for a
+   deliberately-labeled demo, not for a real user-facing launch.
+5. If `BLOB_READ_WRITE_TOKEN` is left unset in a production runtime, uploads are **disabled**
+   with a clear in-app message (not silently written to ephemeral local disk) — see
+   `src/lib/storage/media.ts`. The rest of the app keeps working normally.
 6. Set `DEMO_LOGIN_ENABLED=false` unless you want the public demo-guest button live.
+7. `.github/workflows/ci.yml` (see [Continuous integration](#continuous-integration)) should be
+   green on the commit you deploy — it never touches this production environment itself, but is
+   the gate that should run before anything reaches it.
 
 Local Postgres for development: `docker-compose.yml` starts a single `postgres:16-alpine`
 container matching the default `DATABASE_URL` in `.env.example`.
+
+---
+
+## Security
+
+- **Authorization is enforced server-side, per action** — every server action and route
+  handler that touches user-specific or admin-only data re-derives the session itself
+  (`await auth()`) and checks ownership/role before reading or mutating anything; nothing
+  trusts a client-supplied user id or role. This is exercised by 13 negative Vitest
+  integration tests against a real database (see [Testing](#testing)) plus the
+  `admin-access.spec.ts` and `anonymous-library.spec.ts` Playwright specs.
+- **A real IDOR was found and fixed during this hardening pass**:
+  `submitIntakeAndGetRecommendations` accepted a client-supplied `intakeId` and updated it
+  without checking that it belonged to the calling user — a signed-in user could have
+  overwritten and submitted another user's in-progress guided intake. Fixed by verifying
+  `existing.userId === session.user.id` before using the client-supplied id, falling back to
+  creating a fresh intake otherwise (`src/lib/actions/intake.ts`).
+- **An orphaned-media bug was found and fixed**: replacing a journal entry's voice note left
+  the old file and `MediaAsset` row behind indefinitely. `updateJournalEntry` now deletes the
+  replaced file/row after the entry update succeeds (`src/lib/actions/journal.ts`).
+- **`/api/media/[assetId]` never exposes a raw storage URL** — even on the Vercel Blob
+  adapter, the route fetches the bytes server-side and streams them back after an ownership
+  check, rather than redirecting the browser to the (otherwise-public) blob URL.
+- **CSRF**: all authenticated mutations are Next.js Server Actions, which validate the
+  request's `Origin` header against the deployment's own origin by default — a cross-site
+  form post can't invoke them. The two REST-style route handlers
+  (`/api/journal/export`, `/api/media/[assetId]`) are both simple `GET`s with no side effects,
+  so they carry no separate CSRF surface.
+- **Security headers & CSP** (`next.config.ts`): `X-Frame-Options: DENY`,
+  `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`,
+  a locked-down `Permissions-Policy` (camera/microphone/geolocation all denied — the readings
+  upload flow only ever uses a plain file `<input>`, never live device capture), and a
+  `Content-Security-Policy` that only allows self-hosted scripts/styles/fonts/connections
+  (`'unsafe-eval'` is added to `script-src` **only** when `NODE_ENV !== "production"`, because
+  React's dev mode needs it for its own debugging — verified absent from a production build).
+- **Rate limiting** (`src/lib/rate-limit.ts`) on: magic-link requests (per email), the
+  demo-guest credential login (per IP), guided-intake submission, journal voice-note/reading
+  uploads, journal export, and the two admin actions — see the limitation note above about its
+  single-instance scope.
+- **Uploads**: MIME type is checked against a fixed allowlist, image uploads are additionally
+  verified against known magic bytes (PNG/JPEG/WEBP) so a relabeled file can't slip through,
+  the stored file extension always comes from that allowlist (never the client-supplied
+  filename — no extension-smuggling or path-traversal surface via the filename), and there's a
+  15MB size cap.
+- **Exports**: the journal export is JSON, not CSV, so there is no spreadsheet
+  formula-injection surface (`=`, `+`, `-`, `@` leading characters) to sanitize.
+- **No source maps ship in production** — `.next/static` after `npm run build` contains zero
+  `.map` files (Next's `productionBrowserSourceMaps` default of `false` is left as-is).
+- **Logs never include** raw journal/intake free text, uploaded media bytes, signed storage
+  URLs, or auth tokens/secrets.
+- **`.env` is gitignored**; `.env.example` documents every variable with no real secret in it.
 
 ---
 
@@ -292,6 +389,32 @@ container matching the default `DATABASE_URL` in `.env.example`.
 
 ---
 
+## Continuous integration
+
+`.github/workflows/ci.yml` runs on every pull request and on pushes to `master`, entirely
+against ephemeral, isolated infrastructure it creates for itself:
+
+- A `postgres:16-alpine` **service container** local to the job — never a shared or production
+  database. `DATABASE_URL`, `AUTH_SECRET`, and every other env var the job uses are fixed,
+  obviously-fake, CI-only values declared in the workflow file itself, not repository secrets.
+- `EMAIL_SERVER` is left empty (demo/console mode) — CI never sends real email.
+- `BLOB_READ_WRITE_TOKEN` is left empty — CI never touches production (or any real) Blob
+  storage; media-dependent code paths run against the local-disk adapter only.
+- Admin access in tests is granted the same way a real operator would grant it
+  (`scripts/promote-admin.ts` against the job's own throwaway database) — never by special-casing
+  auth in CI, and never against anything but that job's disposable Postgres instance.
+
+Three jobs: `static-checks` (format, lint, typecheck, `prisma validate`, and the content
+drift check — no database needed), `test-and-build` (migrate → ingest → seed → `test:unit`
+→ `build`), and `e2e` (same setup, then Playwright). Pull requests run the **full** 20-spec
+Playwright suite; pushes to `master` run a smoke subset — `admin-access`, `anonymous-library`,
+`guided-discovery`, `journal-crud` — chosen specifically because it still covers the
+authorization/access-control and public-vs-private boundary journeys rather than skipping
+security coverage for speed. The full suite (including `accessibility-and-resilience`,
+`media-upload`, `resume-intake`, `responsive`) always runs on PRs before anything merges.
+
+---
+
 ## Known limitations
 
 Being explicit about what depends on something this environment doesn't have, rather than
@@ -300,40 +423,81 @@ quietly working around it:
 - **Email delivery** is not connected to a real provider here — `EMAIL_SERVER` is unset, so
   magic links print to the console. The code path for a real SMTP/API provider is fully
   implemented (`src/lib/auth.ts`); only the credential is missing.
-- **Media storage** defaults to local disk in this environment (no `BLOB_READ_WRITE_TOKEN`
-  configured). The Vercel Blob code path (`src/lib/storage/media.ts`) is implemented and
-  switches on automatically once that token is set — untested here for lack of the token.
-- **No CI pipeline file** is included (e.g. GitHub Actions) — the test/lint/build commands
-  above are meant to be wired into whatever CI the deploying team already uses.
+- **Media storage**: in development/test (`NODE_ENV != production`), uploads always use the
+  local-disk adapter, regardless of `BLOB_READ_WRITE_TOKEN` — fine for this environment, and
+  what CI uses. In a **production** runtime (`NODE_ENV=production`) with no
+  `BLOB_READ_WRITE_TOKEN` configured, the app does **not** silently fall back to local disk —
+  `storeMedia()` throws `MediaStorageNotConfiguredError` and the upload UI disables itself
+  with a clear message instead of accepting a file it can't durably keep (see
+  `src/lib/storage/media.ts`, `isMediaUploadEnabled()`). The Vercel Blob code path is
+  implemented and switches on automatically once that token is set — untested against a real
+  Blob account here for lack of the token, though the local/production branching itself is
+  covered by `src/lib/storage/__tests__/media.test.ts`.
+- **Rate limiting** (`src/lib/rate-limit.ts`) is an in-memory fixed-window limiter — correct
+  for a single instance (this deployment, or any one serverless invocation), but it does not
+  share state across multiple instances/regions. A multi-instance production deployment should
+  swap it for a shared store (e.g. Upstash Redis) behind the same `checkRateLimit`/
+  `enforceRateLimit` interface; nothing else in the app needs to change.
+- **`nodemailer` advisory (GHSA-p6gq-j5cr-w38f)**: a transitive dependency of `next-auth`'s
+  Email provider, with no patched version published upstream as of this writing. The
+  vulnerable path requires the _caller_ to pass a `raw` message option built from untrusted
+  input — this app never does; the Email provider's message is always built from a fixed
+  template, never from user-supplied raw MIME content. Tracked upstream, not app-exploitable
+  here, and re-checked by `npm audit` on every CI run.
 - **AI-assisted explanation layer**: the recommendation engine's interface intentionally
   leaves room for an optional LLM-generated explanation on top of the deterministic factors,
   but nothing calls out to one — the deterministic factors are the whole of "why this was
   recommended" today, by design (no paid AI dependency required for correct recommendations).
-- Automated responsive coverage (Playwright, 5 viewports, real screenshots) stands in for
-  manual device testing, which this environment can't do beyond a single controllable browser
-  profile.
+- Automated responsive coverage (Playwright's `responsive.spec.ts`, 5 viewports, plus a
+  separate manual pass at 320/390/768/1366/1440/1920px across every principal surface with
+  saved screenshots — see `e2e/screenshots/manual-responsive-inspection/`, gitignored like all
+  other test evidence) stands in for manual device testing, which this environment can't do
+  beyond a single controllable browser profile.
 
 ---
 
 ## Discrepancy report: prototype vs. canonical content
 
-`index.html` (the supplied interaction/visual reference) embeds its own ad-hoc technique
+`index.html` (the supplied interaction/visual reference) embeds its own `TECHNIQUES` data
 array — useful for the visual language, **not** used as content. Running
 `npm run content:ingest` and then `npx tsx scripts/ingest/compare-html-source.ts` (or just
 reading `content/generated/html-discrepancy-report.json` after a fresh ingest) regenerates
-this comparison against whatever's currently in `content/generated/techniques.json`:
+this comparison against whatever's currently in `content/generated/techniques.json`.
 
-- `index.html` contains **51** technique entries; the canonical Word guide defines **67**.
+**Methodology**: `index.html`'s literal `const TECHNIQUES = [...]` array is parsed as real JS
+values in an isolated VM context (`scripts/ingest/extract-html-techniques.ts`), not matched
+with a best-effort text regex — the array is multi-line, double-quoted JS, and an earlier
+regex tuned for a single-line/single-quoted shape silently matched zero real records while a
+now-removed fallback path over-counted a UI-only picker option as if it were a 51st technique.
+Both failure modes are covered by regression tests (see below).
+
+A separate `options` array — built at render time for the experience-log picker via
+`TECHNIQUES.map(...).concat([{ id: "other", name: "Something not listed here" }])` — adds one
+auxiliary "Something not listed here" UI option. **This is not a technique record and is
+never counted as one** in any figure below.
+
+- `index.html`'s `TECHNIQUES` array contains **50** real technique records, plus the **1**
+  auxiliary picker option described above (excluded from every count that follows). The
+  canonical Word guide defines **67** techniques.
 - **23** names match directly between the two.
-- **28** entries exist only in `index.html` — mostly `Ayurveda` split into its constituent
+- **27** entries exist only in `index.html` — mostly `Ayurveda` split into its constituent
   sub-practices (Panchakarma Detox, Abhyanga, Nasya, Basti, Marma Point Therapy, Rasayana,
-  Hatha Yoga Asanas, Jal Neti, Kapalbhati, Surya Namaskar Therapy) plus a handful of
-  standalone additions (e.g. Magnet Therapy) that don't appear in the canonical guide at all.
+  Hatha Yoga Asanas, Jal Neti, Kapalbhati, Surya Namaskar Therapy) plus standalone additions
+  (Magnet Therapy, Biofield Therapy/Therapeutic Touch, Cupping Therapy, Su Jok Therapy,
+  Pranayama, Trataka, Yoga Nidra, Kundalini Yoga, Sound Therapy/Singing Bowl Healing, Nada
+  Yoga, Upvas, Emotional Freedom Technique, Chromotherapy, Shirodhara, Ratna Chikitsa,
+  Havan/Yagna, Music Therapy) that don't appear in the canonical guide at all.
   **None of these were imported.**
 - **44** canonical techniques (about two-thirds of the guide) have **no counterpart** in
   `index.html` whatsoever — most of the Emotional & Spiritual category (15D Healing family,
   Zibu Angelic Symbols, Runology, Sigil Healing, Occult Healing Codes, Soul Conferencing, and
   more) simply isn't represented in the prototype at all.
+
+23 + 27 = 50 (all real `TECHNIQUES` records accounted for); 23 + 44 = 67 (all canonical
+techniques accounted for) — both sums are asserted by
+`scripts/ingest/__tests__/extract-html-techniques.test.ts`, which also proves the auxiliary
+picker option can never be misclassified as a technique (a synthetic-HTML regression test, plus
+an assertion against the real `index.html`).
 
 Full entry-by-entry lists are in `content/generated/html-discrepancy-report.json`.
 

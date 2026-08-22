@@ -1,0 +1,178 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+# Cancel superseded runs on the same ref to avoid queueing stale CI.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Fixed, obviously-fake values for an isolated CI-only Postgres service
+  # container. This is never a production database, never a production
+  # secret, and never sends real email — see the job steps below.
+  DATABASE_URL: postgresql://temple:temple@localhost:5432/temple_of_healing_test
+  AUTH_SECRET: ci-only-not-a-real-secret-0000000000000000000000000000
+  AUTH_URL: http://localhost:3000
+  EMAIL_SERVER: ""
+  EMAIL_FROM: "Temple of Healing <ci@example.com>"
+  BLOB_READ_WRITE_TOKEN: ""
+  NEXT_PUBLIC_DEMO_MODE: "true"
+
+jobs:
+  # ---------------------------------------------------------------------
+  # Static checks that don't need a database: formatting, lint, strict
+  # typecheck, Prisma schema validation, and the content-generation drift
+  # check (proves the committed content/generated/*.json still matches a
+  # fresh ingestion of the committed .docx + index.html).
+  # ---------------------------------------------------------------------
+  static-checks:
+    name: Format, lint, typecheck, content drift, schema validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Format check
+        run: npm run format:check
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Validate Prisma schema
+        run: npx prisma validate
+
+      - name: Content generation drift check
+        run: npm run content:check-drift
+
+  # ---------------------------------------------------------------------
+  # Unit/integration tests (Vitest, including the authorization negative
+  # tests) and the production build. Both need a real, isolated Postgres —
+  # the authorization suite creates and tears down its own throwaway users,
+  # and `next build` calls generateStaticParams for /library/[slug], which
+  # queries published techniques.
+  # ---------------------------------------------------------------------
+  test-and-build:
+    name: Unit/integration tests + production build
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: temple
+          POSTGRES_PASSWORD: temple
+          POSTGRES_DB: temple_of_healing_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U temple"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate Prisma Client
+        run: npx prisma generate
+
+      - name: Apply database migrations
+        run: npx prisma migrate deploy
+
+      - name: Ingest canonical content
+        run: npm run content:ingest
+
+      - name: Seed database
+        run: npm run db:seed
+
+      - name: Unit/integration tests (Vitest)
+        run: npm run test:unit
+
+      - name: Production build
+        run: npm run build
+
+  # ---------------------------------------------------------------------
+  # Playwright end-to-end tests against a real dev server + real Postgres.
+  # Full suite (all specs) runs on every pull request. Pushes to master run
+  # a justified smoke subset that still covers the core security and
+  # authorization journeys — admin access control and the public/private
+  # library boundary — plus the two primary write paths (guided discovery,
+  # journal CRUD). Responsive/accessibility/media-upload/resume-intake are
+  # not security-critical paths and always run on PR before merge, so
+  # nothing is silently skipped forever — only deferred off the push path.
+  # ---------------------------------------------------------------------
+  e2e:
+    name: Playwright end-to-end tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: temple
+          POSTGRES_PASSWORD: temple
+          POSTGRES_DB: temple_of_healing_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U temple"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright Chromium only
+        run: npx playwright install --with-deps chromium
+
+      - name: Apply database migrations
+        run: npx prisma migrate deploy
+
+      - name: Ingest canonical content
+        run: npm run content:ingest
+
+      - name: Seed database
+        run: npm run db:seed
+
+      - name: Full Playwright suite (pull request)
+        if: github.event_name == 'pull_request'
+        run: npm run test:e2e
+
+      - name: Smoke subset (push to master) — admin access, library privacy boundary, guided discovery, journal CRUD
+        if: github.event_name == 'push'
+        run: npx playwright test admin-access anonymous-library guided-discovery journal-crud
+
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7
