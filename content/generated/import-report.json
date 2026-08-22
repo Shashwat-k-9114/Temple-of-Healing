@@ -1,0 +1,22 @@
+{
+  "generatedAt": "2026-08-22T11:23:19.643Z",
+  "sourceDocument": "Alternative_Healing_Techniques_Guide_Final_67.docx",
+  "sourceVersion": "Alternative_Healing_Techniques_Guide_Final_67.docx (2026-08-22)",
+  "totalTechniques": 67,
+  "categoryCounts": {
+    "physical": 22,
+    "mental": 10,
+    "emotional_spiritual": 35
+  },
+  "expectedCategoryCounts": {
+    "physical": 22,
+    "mental": 10,
+    "emotional_spiritual": 35
+  },
+  "appendixEntriesParsed": 75,
+  "errors": [],
+  "warnings": [
+    "10 technique-level import note(s) recorded (see importNotes on each record)."
+  ],
+  "status": "PASSED"
+}

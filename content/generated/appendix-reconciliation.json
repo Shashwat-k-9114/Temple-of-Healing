@@ -1,0 +1,527 @@
+[
+  {
+    "sourceNumber": "1",
+    "sourceLabel": "Acupuncture",
+    "mappedTo": "7. Acupuncture",
+    "isDuplicateOf": null,
+    "isBestGuess": false
+  },
+  {
+    "sourceNumber": "2",
+    "sourceLabel": "Acupressure",
+    "mappedTo": "6. Acupressure",
+    "isDuplicateOf": null,
+    "isBestGuess": false
+  },
+  {
+    "sourceNumber": "3",
+    "sourceLabel": "Alexander Technique",
+    "mappedTo": "12. Alexander Technique",
+    "isDuplicateOf": null,
+    "isBestGuess": false
+  },
+  {
+    "sourceNumber": "4–5",
+    "sourceLabel": "Anthroposophic Medicine",
+    "mappedTo": "15. Anthroposophic Medicine",
+    "isDuplicateOf": null,
+    "isBestGuess": false
+  },
+  {
+    "sourceNumber": "6",
+    "sourceLabel": "Applied Kinesiology",
+    "mappedTo": "14. Applied Kinesiology",
+    "isDuplicateOf": null,
+    "isBestGuess": false
+  },
+  {
+    "sourceNumber": "7",
+    "sourceLabel": "Aromatherapy",
+    "mappedTo": "11. Aromatherapy",
+    "isDuplicateOf": null,
+    "isBestGuess": false
+  },
+  {
+    "sourceNumber": "8",
+    "sourceLabel": "Aurogenic Training",
+    "mappedTo": "16. Autogenic Training",
+    "isDuplicateOf": null,
+    "isBestGuess": false
+  },
+  {
+    "sourceNumber": "9",
+    "sourceLabel": "Ayurveda",
+    "mappedTo": "1. Ayurveda",
+    "isDuplicateOf": null,
+    "isBestGuess": false
+  },
+  {
+    "sourceNumber": "10",
+    "sourceLabel": "Chiropractic",
+    "mappedTo": "10. Chiropractic Therapy",
+    "isDuplicateOf": null,
+    "isBestGuess": false
+  },
+  {
+    "sourceNumber": "11",
+    "sourceLabel": "Cleansing Therapy",
+    "mappedTo": "17. Cleansing Therapy",
+    "isDuplicateOf": null,
+    "isBestGuess": false
+  },
+  {
+    "sourceNumber": "12",
+    "sourceLabel": "Cranial Osteopathy",
+    "mappedTo": "18. Cranial Osteopathy",
+    "isDuplicateOf": null,
+    "isBestGuess": false
+  },
+  {
+    "sourceNumber": "13",
+    "sourceLabel": "Environmental Medicine",
+    "mappedTo": "19. Environmental Medicine",
+    "isDuplicateOf": null,
+    "isBestGuess": false
+  },
+  {
+    "sourceNumber": "14",
+    "sourceLabel": "Healing",
+    "mappedTo": "42. Healing (Spiritual/Faith Healing)",
+    "isDuplicateOf": null,
+    "isBestGuess": false
+  },
+  {
+    "sourceNumber": "14",
+    "sourceLabel": "Reflexology",
+    "mappedTo": "8. Reflexology",
+    "isDuplicateOf": null,
+    "isBestGuess": false
+  },
+  {
+    "sourceNumber": "15",
+    "sourceLabel": "Herbal Medicine",
+    "mappedTo": "2. Ayurvedic Herbal Medicine",
+    "isDuplicateOf": null,
+    "isBestGuess": false
+  },
+  {
+    "sourceNumber": "16",
+    "sourceLabel": "Homeopathy",
+    "mappedTo": "9. Homeopathy",
+    "isDuplicateOf": null,
+    "isBestGuess": false
+  },
+  {
+    "sourceNumber": "17",
+    "sourceLabel": "Hypnosis",
+    "mappedTo": "25. Hypnotherapy",
+    "isDuplicateOf": null,
+    "isBestGuess": false
+  },
+  {
+    "sourceNumber": "18",
+    "sourceLabel": "Massage",
+    "mappedTo": "13. Massage Therapy",
+    "isDuplicateOf": null,
+    "isBestGuess": false
+  },
+  {
+    "sourceNumber": "19",
+    "sourceLabel": "Meditation",
+    "mappedTo": "23. Dhyana (Meditation)",
+    "isDuplicateOf": null,
+    "isBestGuess": false
+  },
+  {
+    "sourceNumber": "20",
+    "sourceLabel": "Naturopathy",
+    "mappedTo": "5. Naturopathy",
+    "isDuplicateOf": null,
+    "isBestGuess": false
+  },
+  {
+    "sourceNumber": "21",
+    "sourceLabel": "Nutritional Therapy",
+    "mappedTo": "20. Nutritional Therapy",
+    "isDuplicateOf": null,
+    "isBestGuess": false
+  },
+  {
+    "sourceNumber": "22",
+    "sourceLabel": "Osteopathy",
+    "mappedTo": "21. Osteopathy",
+    "isDuplicateOf": null,
+    "isBestGuess": false
+  },
+  {
+    "sourceNumber": "23",
+    "sourceLabel": "Reiki",
+    "mappedTo": "37. Reiki",
+    "isDuplicateOf": null,
+    "isBestGuess": false
+  },
+  {
+    "sourceNumber": "24",
+    "sourceLabel": "Relaxation",
+    "mappedTo": "26. Relaxation Therapy",
+    "isDuplicateOf": null,
+    "isBestGuess": false
+  },
+  {
+    "sourceNumber": "25",
+    "sourceLabel": "Shiatsu",
+    "mappedTo": "22. Shiatsu",
+    "isDuplicateOf": null,
+    "isBestGuess": false
+  },
+  {
+    "sourceNumber": "26",
+    "sourceLabel": "Siddha",
+    "mappedTo": "3. Siddha Medicine",
+    "isDuplicateOf": null,
+    "isBestGuess": false
+  },
+  {
+    "sourceNumber": "27",
+    "sourceLabel": "Unani",
+    "mappedTo": "4. Unani Medicine",
+    "isDuplicateOf": null,
+    "isBestGuess": false
+  },
+  {
+    "sourceNumber": "28",
+    "sourceLabel": "Visualization",
+    "mappedTo": "27. Visualization",
+    "isDuplicateOf": null,
+    "isBestGuess": false
+  },
+  {
+    "sourceNumber": "29",
+    "sourceLabel": "Yoga",
+    "mappedTo": "28. Yoga (General Practice)",
+    "isDuplicateOf": null,
+    "isBestGuess": false
+  },
+  {
+    "sourceNumber": "30",
+    "sourceLabel": "Hypnosis (dup.)",
+    "mappedTo": "25. Hypnotherapy",
+    "isDuplicateOf": "17",
+    "isBestGuess": false
+  },
+  {
+    "sourceNumber": "31",
+    "sourceLabel": "Past life regression",
+    "mappedTo": "38. Past Life Regression Therapy",
+    "isDuplicateOf": null,
+    "isBestGuess": false
+  },
+  {
+    "sourceNumber": "32",
+    "sourceLabel": "Future life progression",
+    "mappedTo": "43. Future Life Progression",
+    "isDuplicateOf": null,
+    "isBestGuess": false
+  },
+  {
+    "sourceNumber": "33",
+    "sourceLabel": "Life between lives",
+    "mappedTo": "44. Life Between Lives Regression",
+    "isDuplicateOf": null,
+    "isBestGuess": false
+  },
+  {
+    "sourceNumber": "34",
+    "sourceLabel": "Clinical hypnotherapy (dup.)",
+    "mappedTo": "25. Hypnotherapy",
+    "isDuplicateOf": "17",
+    "isBestGuess": false
+  },
+  {
+    "sourceNumber": "35",
+    "sourceLabel": "Stage hypothesis",
+    "mappedTo": "45. Stage Hypnosis",
+    "isDuplicateOf": null,
+    "isBestGuess": false
+  },
+  {
+    "sourceNumber": "36",
+    "sourceLabel": "Dowsing",
+    "mappedTo": "46. Dowsing",
+    "isDuplicateOf": null,
+    "isBestGuess": false
+  },
+  {
+    "sourceNumber": "37",
+    "sourceLabel": "Akashic records reading",
+    "mappedTo": "47. Akashic Records Reading",
+    "isDuplicateOf": null,
+    "isBestGuess": false
+  },
+  {
+    "sourceNumber": "38",
+    "sourceLabel": "Lama fera healing",
+    "mappedTo": "48. Lama Fera Healing",
+    "isDuplicateOf": null,
+    "isBestGuess": false
+  },
+  {
+    "sourceNumber": "39",
+    "sourceLabel": "Nlp crystal healing",
+    "mappedTo": "49. NLP + 39. Crystal Healing",
+    "isDuplicateOf": null,
+    "isBestGuess": false
+  },
+  {
+    "sourceNumber": "40",
+    "sourceLabel": "Tarot",
+    "mappedTo": "50. Tarot Card Reading",
+    "isDuplicateOf": null,
+    "isBestGuess": false
+  },
+  {
+    "sourceNumber": "41",
+    "sourceLabel": "Osho zen tarot",
+    "mappedTo": "51. Osho Zen Tarot",
+    "isDuplicateOf": null,
+    "isBestGuess": false
+  },
+  {
+    "sourceNumber": "42",
+    "sourceLabel": "Dream analysis",
+    "mappedTo": "29. Dream Analysis",
+    "isDuplicateOf": null,
+    "isBestGuess": false
+  },
+  {
+    "sourceNumber": "43",
+    "sourceLabel": "D auric cleaning",
+    "mappedTo": "40. Aura Cleansing",
+    "isDuplicateOf": null,
+    "isBestGuess": false
+  },
+  {
+    "sourceNumber": "44",
+    "sourceLabel": "15D J seal removal",
+    "mappedTo": "52. Seal Removal (15D Healing)",
+    "isDuplicateOf": null,
+    "isBestGuess": false
+  },
+  {
+    "sourceNumber": "45",
+    "sourceLabel": "15D karma clearance",
+    "mappedTo": "53. Karma Clearance (15D Healing)",
+    "isDuplicateOf": null,
+    "isBestGuess": false
+  },
+  {
+    "sourceNumber": "46",
+    "sourceLabel": "15D DNA activation",
+    "mappedTo": "54. DNA Activation (15D Healing)",
+    "isDuplicateOf": null,
+    "isBestGuess": false
+  },
+  {
+    "sourceNumber": "47",
+    "sourceLabel": "15D golden DNA activation",
+    "mappedTo": "55. Golden DNA Activation (15D Healing)",
+    "isDuplicateOf": null,
+    "isBestGuess": false
+  },
+  {
+    "sourceNumber": "48",
+    "sourceLabel": "Mid brain activation",
+    "mappedTo": "30. Mid-Brain Activation",
+    "isDuplicateOf": null,
+    "isBestGuess": false
+  },
+  {
+    "sourceNumber": "49",
+    "sourceLabel": "Access bar consciousness",
+    "mappedTo": "34. Access Bars",
+    "isDuplicateOf": null,
+    "isBestGuess": false
+  },
+  {
+    "sourceNumber": "50",
+    "sourceLabel": "Pr actioner (unclear)",
+    "mappedTo": "66. Pranic Healing — best-guess interpretation",
+    "isDuplicateOf": null,
+    "isBestGuess": true
+  },
+  {
+    "sourceNumber": "51",
+    "sourceLabel": "Chakra activation",
+    "mappedTo": "36. Chakra Balancing",
+    "isDuplicateOf": null,
+    "isBestGuess": false
+  },
+  {
+    "sourceNumber": "52",
+    "sourceLabel": "Soul matrix healing",
+    "mappedTo": "56. Soul Matrix Healing",
+    "isDuplicateOf": null,
+    "isBestGuess": false
+  },
+  {
+    "sourceNumber": "53",
+    "sourceLabel": "Universe relationship mastery",
+    "mappedTo": "57. Universe Relationship Mastery",
+    "isDuplicateOf": null,
+    "isBestGuess": false
+  },
+  {
+    "sourceNumber": "54",
+    "sourceLabel": "Swar yoga vigyan",
+    "mappedTo": "32. Swar Yoga Vigyan",
+    "isDuplicateOf": null,
+    "isBestGuess": false
+  },
+  {
+    "sourceNumber": "55",
+    "sourceLabel": "Mind reading",
+    "mappedTo": "31. Mind Reading",
+    "isDuplicateOf": null,
+    "isBestGuess": false
+  },
+  {
+    "sourceNumber": "56",
+    "sourceLabel": "Astrology",
+    "mappedTo": "41. Astrology (Jyotish Healing)",
+    "isDuplicateOf": null,
+    "isBestGuess": false
+  },
+  {
+    "sourceNumber": "57",
+    "sourceLabel": "Numerology",
+    "mappedTo": "58. Numerology",
+    "isDuplicateOf": null,
+    "isBestGuess": false
+  },
+  {
+    "sourceNumber": "58",
+    "sourceLabel": "Mobile",
+    "mappedTo": "59. Mobile Numerology",
+    "isDuplicateOf": null,
+    "isBestGuess": false
+  },
+  {
+    "sourceNumber": "59",
+    "sourceLabel": "Numerology (dup.)",
+    "mappedTo": "58. Numerology",
+    "isDuplicateOf": "57",
+    "isBestGuess": false
+  },
+  {
+    "sourceNumber": "60",
+    "sourceLabel": "Vastu",
+    "mappedTo": "35. Vastu Shastra Healing",
+    "isDuplicateOf": null,
+    "isBestGuess": false
+  },
+  {
+    "sourceNumber": "61",
+    "sourceLabel": "Angel therapy",
+    "mappedTo": "60. Angel Therapy",
+    "isDuplicateOf": null,
+    "isBestGuess": false
+  },
+  {
+    "sourceNumber": "62",
+    "sourceLabel": "Chakra healing (dup.)",
+    "mappedTo": "36. Chakra Balancing",
+    "isDuplicateOf": "51",
+    "isBestGuess": false
+  },
+  {
+    "sourceNumber": "63",
+    "sourceLabel": "Reiki (dup.)",
+    "mappedTo": "37. Reiki",
+    "isDuplicateOf": "23",
+    "isBestGuess": false
+  },
+  {
+    "sourceNumber": "64",
+    "sourceLabel": "Occult healing codes",
+    "mappedTo": "61. Occult Healing Codes",
+    "isDuplicateOf": null,
+    "isBestGuess": false
+  },
+  {
+    "sourceNumber": "65",
+    "sourceLabel": "Angel therapy (dup.)",
+    "mappedTo": "60. Angel Therapy",
+    "isDuplicateOf": "61",
+    "isBestGuess": false
+  },
+  {
+    "sourceNumber": "66",
+    "sourceLabel": "Crystal healing (dup.)",
+    "mappedTo": "39. Crystal Healing",
+    "isDuplicateOf": "39",
+    "isBestGuess": false
+  },
+  {
+    "sourceNumber": "67",
+    "sourceLabel": "Mantra healings",
+    "mappedTo": "33. Mantra Japa",
+    "isDuplicateOf": null,
+    "isBestGuess": false
+  },
+  {
+    "sourceNumber": "68",
+    "sourceLabel": "Dowsing (dup.)",
+    "mappedTo": "46. Dowsing",
+    "isDuplicateOf": "36",
+    "isBestGuess": false
+  },
+  {
+    "sourceNumber": "69",
+    "sourceLabel": "Mudras",
+    "mappedTo": "24. Mudra Therapy",
+    "isDuplicateOf": null,
+    "isBestGuess": false
+  },
+  {
+    "sourceNumber": "70",
+    "sourceLabel": "Monology (unclear)",
+    "mappedTo": "67. Runology (Rune Healing) — best-guess interpretation",
+    "isDuplicateOf": null,
+    "isBestGuess": true
+  },
+  {
+    "sourceNumber": "71",
+    "sourceLabel": "Sigil",
+    "mappedTo": "62. Sigil Healing",
+    "isDuplicateOf": null,
+    "isBestGuess": false
+  },
+  {
+    "sourceNumber": "72",
+    "sourceLabel": "Zibu angelic symbols",
+    "mappedTo": "63. Zibu Angelic Symbols",
+    "isDuplicateOf": null,
+    "isBestGuess": false
+  },
+  {
+    "sourceNumber": "73",
+    "sourceLabel": "Customized meditations/remedies/rituals",
+    "mappedTo": "64. Customized Healing Rituals",
+    "isDuplicateOf": null,
+    "isBestGuess": false
+  },
+  {
+    "sourceNumber": "74",
+    "sourceLabel": "Akashik records reading (dup.)",
+    "mappedTo": "47. Akashic Records Reading",
+    "isDuplicateOf": "37",
+    "isBestGuess": false
+  },
+  {
+    "sourceNumber": "75",
+    "sourceLabel": "Soul conferencing",
+    "mappedTo": "65. Soul Conferencing",
+    "isDuplicateOf": null,
+    "isBestGuess": false
+  }
+]

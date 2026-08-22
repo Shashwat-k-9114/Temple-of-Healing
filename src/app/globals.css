@@ -1,0 +1,115 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens — see DESIGN_SYSTEM.md for the documented rationale.
+ * Palette lineage: warm parchment / brass / ink / quiet teal / ember,
+ * evolved from index.html's prototype into a calmer, higher-contrast set
+ * suited to long-form reading rather than a single dense viewport.
+ */
+:root {
+  --color-parchment-50: #fdfaf3;
+  --color-parchment-100: #faf4e6;
+  --color-parchment-200: #f2e6c9;
+  --color-parchment-300: #e6d3a3;
+
+  --color-ink-900: #241a0d;
+  --color-ink-700: #3a2c18;
+  --color-ink-500: #6b5738;
+  --color-ink-400: #8a7856;
+
+  --color-brass-600: #9c6a14;
+  --color-brass-500: #c4881f;
+  --color-brass-400: #e8a935;
+
+  --color-teal-600: #2e5f58;
+  --color-teal-500: #3f7a72;
+
+  --color-ember-600: #9c4930;
+  --color-ember-500: #b5583a;
+
+  --color-line: rgba(196, 136, 31, 0.28);
+
+  --font-display: "Cormorant Garamond", ui-serif, Georgia, serif;
+  --font-body: "Work Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Space Mono", ui-monospace, monospace;
+
+  --radius-sm: 0.375rem;
+  --radius-md: 0.625rem;
+  --radius-lg: 1rem;
+
+  --shadow-soft: 0 1px 2px rgba(36, 26, 13, 0.06), 0 8px 24px rgba(36, 26, 13, 0.08);
+}
+
+@theme inline {
+  --color-parchment-50: var(--color-parchment-50);
+  --color-parchment-100: var(--color-parchment-100);
+  --color-parchment-200: var(--color-parchment-200);
+  --color-parchment-300: var(--color-parchment-300);
+  --color-ink-900: var(--color-ink-900);
+  --color-ink-700: var(--color-ink-700);
+  --color-ink-500: var(--color-ink-500);
+  --color-ink-400: var(--color-ink-400);
+  --color-brass-600: var(--color-brass-600);
+  --color-brass-500: var(--color-brass-500);
+  --color-brass-400: var(--color-brass-400);
+  --color-teal-600: var(--color-teal-600);
+  --color-teal-500: var(--color-teal-500);
+  --color-ember-600: var(--color-ember-600);
+  --color-ember-500: var(--color-ember-500);
+  --font-display: var(--font-display);
+  --font-body: var(--font-body);
+  --font-mono: var(--font-mono);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+body {
+  background: var(--color-parchment-100);
+  color: var(--color-ink-700);
+  font-family: var(--font-body);
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  color: var(--color-ink-900);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-teal-600);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 100;
+  background: var(--color-ink-900);
+  color: var(--color-parchment-50);
+  padding: 0.75rem 1.25rem;
+  border-radius: var(--radius-sm);
+}
+
+.skip-link:focus {
+  left: 1rem;
+  top: 1rem;
+}

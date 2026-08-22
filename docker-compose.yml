@@ -1,0 +1,20 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: temple
+      POSTGRES_PASSWORD: temple
+      POSTGRES_DB: temple_of_healing
+    ports:
+      - "5432:5432"
+    volumes:
+      - temple_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U temple -d temple_of_healing"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  temple_db_data:

@@ -1,0 +1,409 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------------------------
+// Auth (Auth.js / next-auth v5 Prisma adapter shape)
+// ---------------------------------------------------------------------------
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String?   @unique
+  emailVerified DateTime?
+  image         String?
+  role          UserRole  @default(USER)
+  isDemoUser    Boolean   @default(false)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  accounts Account[]
+  sessions Session[]
+
+  profile         UserProfile?
+  consentRecords  ConsentRecord[]
+  guidedIntakes   GuidedIntake[]
+  recommendationRuns RecommendationRun[]
+  savedTechniques PathItem[]
+  journalEntries  JournalEntry[]
+  mediaAssets     MediaAsset[]
+  contentImports  ContentImport[]
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+// ---------------------------------------------------------------------------
+// Profile, consent & privacy
+// ---------------------------------------------------------------------------
+
+enum ContactComfort {
+  NONE
+  LIGHT_TOUCH
+  HANDS_ON
+  NO_PREFERENCE
+}
+
+enum SessionIntensity {
+  GENTLE
+  MODERATE
+  INTENSIVE
+  NO_PREFERENCE
+}
+
+model UserProfile {
+  id     String @id @default(cuid())
+  userId String @unique
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  displayName String?
+
+  // Optional and only ever collected when the user deliberately opts into a
+  // tradition/reading that uses them (e.g. Vedic astrology). Never required.
+  birthDate  DateTime?
+  birthTime  String?
+  birthPlace String?
+  gender     String?
+
+  accessibilityNeeds String? @db.Text
+  reducedMotion      Boolean @default(false)
+
+  preferredContactComfort ContactComfort   @default(NO_PREFERENCE)
+  preferredIntensity      SessionIntensity @default(NO_PREFERENCE)
+
+  createdAt DateTime @updatedAt @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+enum ConsentType {
+  OPTIONAL_PERSONAL_FIELDS
+  VOICE_UPLOAD
+  FACE_REFERENCE_UPLOAD
+  PALM_REFERENCE_UPLOAD
+  JOURNAL_VOICE_ATTACHMENT
+}
+
+model ConsentRecord {
+  id        String      @id @default(cuid())
+  userId    String
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      ConsentType
+  granted   Boolean
+  grantedAt DateTime    @default(now())
+  revokedAt DateTime?
+
+  @@index([userId, type])
+}
+
+// ---------------------------------------------------------------------------
+// Technique content (populated exclusively by the content-import pipeline)
+// ---------------------------------------------------------------------------
+
+enum HealingCategory {
+  PHYSICAL
+  MENTAL
+  EMOTIONAL_SPIRITUAL
+}
+
+enum PublishState {
+  DRAFT
+  PUBLISHED
+}
+
+model Technique {
+  id             String       @id @default(cuid())
+  slug           String       @unique
+  sourceSequence Int          @unique
+  name           String
+  category       HealingCategory
+
+  origin            String @db.Text
+  overview          String @db.Text
+  symptoms          Json // string[]
+  causes            Json // string[]
+  howItWorks        String @db.Text
+  methodSteps       Json // string[]
+  effects           Json // string[]
+  whatToExpect      String @db.Text
+  durationFrequency String @db.Text
+  precautions       Json // string[]
+
+  evidenceStatus String       @default("traditional_practitioner_reported")
+  publishState   PublishState @default(PUBLISHED)
+
+  sourceDocument      String
+  sourceVersion       String
+  sourceParagraphFrom Int
+  sourceParagraphTo   Int
+  importNotes         Json // string[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  journalLinks JournalEntryTechnique[] @relation("techniqueJournalLinks")
+  faqItems   TechniqueFAQ[]
+  tags       TechniqueTagOnTechnique[]
+  pathItems  PathItem[]
+  recommendationReasons RecommendationReason[]
+
+  @@index([category])
+  @@index([publishState])
+}
+
+model TechniqueFAQ {
+  id          String    @id @default(cuid())
+  techniqueId String
+  technique   Technique @relation(fields: [techniqueId], references: [id], onDelete: Cascade)
+  order       Int
+  question    String    @db.Text
+  answer      String    @db.Text
+
+  @@index([techniqueId])
+}
+
+model TechniqueTag {
+  id    String @id @default(cuid())
+  slug  String @unique
+  label String
+
+  techniques TechniqueTagOnTechnique[]
+}
+
+model TechniqueTagOnTechnique {
+  techniqueId String
+  tagId       String
+  technique   Technique    @relation(fields: [techniqueId], references: [id], onDelete: Cascade)
+  tag         TechniqueTag @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([techniqueId, tagId])
+  @@index([tagId])
+}
+
+// ---------------------------------------------------------------------------
+// Guided intake & recommendations
+// ---------------------------------------------------------------------------
+
+enum IntakeStatus {
+  IN_PROGRESS
+  SUBMITTED
+}
+
+model GuidedIntake {
+  id     String @id @default(cuid())
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  status      IntakeStatus @default(IN_PROGRESS)
+  currentStep Int          @default(0)
+  answers     Json // normalized answer bag, see lib/intake/schema.ts
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  recommendationRuns RecommendationRun[]
+
+  @@index([userId, status])
+}
+
+model RecommendationRun {
+  id             String       @id @default(cuid())
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  guidedIntakeId String
+  guidedIntake   GuidedIntake @relation(fields: [guidedIntakeId], references: [id], onDelete: Cascade)
+
+  engineVersion  String
+  contentVersion String
+  createdAt      DateTime @default(now())
+
+  reasons RecommendationReason[]
+
+  @@index([userId])
+}
+
+model RecommendationReason {
+  id                  String            @id @default(cuid())
+  recommendationRunId String
+  recommendationRun   RecommendationRun @relation(fields: [recommendationRunId], references: [id], onDelete: Cascade)
+  techniqueId         String
+  technique           Technique         @relation(fields: [techniqueId], references: [id], onDelete: Cascade)
+
+  rank         Int
+  score        Float
+  factors      Json // { factor: string; weight: number; contribution: number; explanation: string }[]
+  cautionFlags Json // string[]
+
+  @@index([recommendationRunId])
+  @@index([techniqueId])
+}
+
+// ---------------------------------------------------------------------------
+// Saved path / dashboard
+// ---------------------------------------------------------------------------
+
+enum PathItemStatus {
+  PLANNED
+  TRIED
+  PAUSED
+  COMPLETED
+}
+
+model PathItem {
+  id          String @id @default(cuid())
+  userId      String
+  user        User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  techniqueId String
+  technique   Technique @relation(fields: [techniqueId], references: [id], onDelete: Cascade)
+
+  status    PathItemStatus @default(PLANNED)
+  intention String?        @db.Text
+  frequency String?
+  order     Int            @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, techniqueId])
+  @@index([userId, order])
+}
+
+// ---------------------------------------------------------------------------
+// Experience journal
+// ---------------------------------------------------------------------------
+
+model JournalEntry {
+  id     String @id @default(cuid())
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  entryDate      DateTime
+  setting        String?
+  intention      String? @db.Text
+  beforeFeeling  String? @db.Text
+  afterFeeling   String? @db.Text
+  outcome        String? @db.Text
+  notes          String? @db.Text
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  techniques    JournalEntryTechnique[]
+  voiceAttachment MediaAsset?           @relation("journalVoiceAttachment", fields: [voiceAttachmentId], references: [id])
+  voiceAttachmentId String?             @unique
+
+  @@index([userId, entryDate])
+}
+
+model JournalEntryTechnique {
+  journalEntryId String
+  techniqueId    String
+  journalEntry   JournalEntry @relation(fields: [journalEntryId], references: [id], onDelete: Cascade)
+  technique      Technique    @relation("techniqueJournalLinks", fields: [techniqueId], references: [id], onDelete: Cascade)
+
+  @@id([journalEntryId, techniqueId])
+  @@index([techniqueId])
+}
+
+// ---------------------------------------------------------------------------
+// Optional private media (readings)
+// ---------------------------------------------------------------------------
+
+enum MediaAssetKind {
+  VOICE_REFERENCE
+  FACE_REFERENCE
+  PALM_REFERENCE
+  JOURNAL_VOICE_NOTE
+}
+
+enum MediaStorageAdapter {
+  LOCAL_DEV
+  BLOB
+}
+
+model MediaAsset {
+  id       String @id @default(cuid())
+  userId   String
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  kind        MediaAssetKind
+  storagePath String
+  adapter     MediaStorageAdapter @default(LOCAL_DEV)
+  mimeType    String
+  byteSize    Int
+
+  createdAt DateTime @default(now())
+
+  journalEntry JournalEntry? @relation("journalVoiceAttachment")
+
+  @@index([userId, kind])
+}
+
+// ---------------------------------------------------------------------------
+// Editorial / content import audit trail
+// ---------------------------------------------------------------------------
+
+enum ContentImportStatus {
+  PASSED
+  FAILED
+}
+
+model ContentImport {
+  id     String @id @default(cuid())
+  userId String?
+  user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  sourceDocument   String
+  sourceVersion    String
+  status           ContentImportStatus
+  totalTechniques  Int
+  categoryCounts   Json
+  errors           Json
+  warnings         Json
+  reportJson       Json
+  createdAt        DateTime @default(now())
+
+  @@index([status])
+}

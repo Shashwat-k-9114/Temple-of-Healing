@@ -1,0 +1,3227 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Temple of Healing</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,500&family=Work+Sans:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap"
+      rel="stylesheet"
+    />
+    <!-- Free, open-source, client-side NLP (no API key, no server, no cost) — used to parse the spoken name -->
+    <script src="https://cdn.jsdelivr.net/npm/compromise@14.14.0/builds/compromise.min.js" defer></script>
+    <style>
+      :root {
+        --void: #faf4e6;
+        --indigo: #fdf9ef;
+        --indigo-2: #f2e6c9;
+        --brass: #c4881f;
+        --brass-bright: #e8a935;
+        --parchment: #3a2c18;
+        --starlight: #4a3a24;
+        --starlight-dim: #8a7856;
+        --teal: #3f7a72;
+        --ember: #b5583a;
+        --line: rgba(196, 136, 31, 0.28);
+        --on-accent: #2c1d0d;
+        --brass-text: #9c6a14;
+
+        --display: "Cormorant Garamond", serif;
+        --body: "Work Sans", sans-serif;
+        --mono: "Space Mono", monospace;
+
+        --space-1: 0.5rem;
+        --space-2: 1rem;
+        --space-3: 1.5rem;
+        --space-4: 2.25rem;
+        --space-5: 3.5rem;
+
+        /* fluid layout tokens */
+        --shell-x: clamp(1rem, 0.4rem + 2.4vw, 2.25rem); /* page gutter */
+        --gap-col: clamp(1rem, 0.3rem + 2vw, 2.25rem); /* hero column gap */
+        --head-h: 1.6rem; /* shared column-header height */
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+      }
+      html {
+        -webkit-text-size-adjust: 100%;
+      }
+      body {
+        overflow-x: hidden;
+      }
+      body {
+        background: var(--void);
+        color: var(--starlight);
+        font-family: var(--body);
+        line-height: 1.5;
+        position: relative;
+      }
+      h1,
+      h2,
+      h3 {
+        font-family: var(--display);
+        font-weight: 600;
+        margin: 0;
+        color: var(--parchment);
+      }
+      p {
+        margin: 0;
+      }
+      img,
+      svg,
+      video {
+        max-width: 100%;
+      }
+      button {
+        font-family: var(--body);
+        cursor: pointer;
+      }
+      a {
+        color: inherit;
+      }
+      ::selection {
+        background: var(--brass);
+        color: var(--on-accent);
+      }
+
+      :focus-visible {
+        outline: 2px solid var(--brass-bright);
+        outline-offset: 3px;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
+
+      /* ---------- starfield ---------- */
+      #starsBg {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        pointer-events: none;
+        background:
+          radial-gradient(ellipse 80% 60% at 50% -10%, rgba(232, 169, 53, 0.14), transparent 60%),
+          radial-gradient(ellipse 60% 50% at 90% 100%, rgba(181, 88, 58, 0.09), transparent 60%),
+          radial-gradient(ellipse 50% 40% at 5% 90%, rgba(63, 122, 114, 0.07), transparent 60%), var(--void);
+      }
+      .star {
+        position: absolute;
+        border-radius: 50%;
+        background: var(--brass);
+        animation: twinkle linear infinite;
+      }
+      @keyframes twinkle {
+        0%,
+        100% {
+          opacity: var(--min-op);
+        }
+        50% {
+          opacity: var(--max-op);
+        }
+      }
+
+      /* ============================================================
+     LAYOUT SYSTEM
+     Desktop (>=1081px): fixed-viewport, three-column stage.
+     Tablet/mobile (<=1080px): document flow, stacked, page scrolls.
+     All sizing is fluid (clamp) so nothing snaps between breakpoints.
+     ============================================================ */
+
+      /* ---------- page shell ---------- */
+      .page-shell {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        flex-direction: column;
+        min-height: 100vh; /* fallback */
+        min-height: 100dvh; /* correct with mobile browser chrome */
+      }
+
+      .nav {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 0.35rem 1rem;
+        padding: var(--space-2) var(--shell-x);
+        border-bottom: 1px solid var(--line);
+      }
+      .nav-mark {
+        font-family: var(--display);
+        font-size: clamp(1.05rem, 0.85rem + 1vw, 1.4rem);
+        letter-spacing: 0.06em;
+        color: var(--brass-text);
+        display: flex;
+        align-items: baseline;
+        flex-wrap: wrap;
+        gap: 0.2em 0.45em;
+      }
+      .nav-mark span {
+        color: var(--starlight-dim);
+        font-size: 0.86em;
+        font-family: var(--body);
+        letter-spacing: 0;
+      }
+      .nav-tag {
+        font-family: var(--mono);
+        font-size: 0.68rem;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--starlight-dim);
+        white-space: nowrap;
+      }
+
+      .tagline-bar {
+        flex: 0 0 auto;
+        text-align: center;
+        padding: clamp(0.5rem, 1.4vh, 1rem) var(--shell-x);
+      }
+      .tagline-bar p {
+        font-family: var(--display);
+        font-style: italic;
+        font-size: clamp(0.98rem, 0.85rem + 0.6vw, 1.2rem);
+        color: var(--parchment);
+        letter-spacing: 0.01em;
+        text-wrap: balance;
+      }
+      .tagline-bar p::before,
+      .tagline-bar p::after {
+        content: "✦";
+        color: var(--brass-text);
+        font-size: 0.6em;
+        margin: 0 0.6em;
+      }
+
+      main {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+      }
+
+      /* ---------- hero grid ---------- */
+      .hero {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr) minmax(0, 1fr);
+        gap: var(--gap-col);
+        padding: var(--space-2) var(--shell-x);
+        align-items: stretch;
+      }
+
+      .hero-col {
+        min-height: 0;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+      }
+
+      /* column headers — one shared rhythm so all three columns line up */
+      .col-label {
+        font-family: var(--mono);
+        font-size: 0.7rem;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--brass-text);
+        min-height: var(--head-h);
+        margin: 0 0 var(--space-2);
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 0.5em 0.7em;
+        flex: 0 0 auto;
+        width: 100%;
+      }
+      .col-label::after {
+        content: "";
+        flex: 1 1 2rem;
+        min-width: 1.5rem;
+        height: 1px;
+        background: var(--line);
+      }
+
+      .tech-count-badge {
+        font-family: var(--mono);
+        font-size: 0.62rem;
+        letter-spacing: 0.05em;
+        text-transform: none;
+        color: var(--brass-text);
+        background: var(--indigo-2);
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        padding: 0.3em 0.85em;
+        white-space: nowrap;
+      }
+
+      /* ---------- LEFT: methods — internal scroll list ---------- */
+      .constellation-col {
+        align-items: flex-start;
+        text-align: left;
+      }
+      .tech-track {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        position: relative;
+        padding: 0 0.75rem 0 34px;
+        width: 100%;
+        scroll-snap-type: y proximity;
+        perspective: 900px;
+        /* hidden scrollbar — the rotary wheel is the visual affordance */
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+      }
+      .tech-track::-webkit-scrollbar {
+        display: none;
+        width: 0;
+        height: 0;
+      }
+      .tech-track::before {
+        content: "";
+        position: absolute;
+        left: 9px;
+        top: 0;
+        bottom: 0;
+        width: 1px;
+        background: var(--line);
+      }
+      .tech-item {
+        position: relative;
+        margin-bottom: 1.15rem;
+        cursor: pointer;
+        padding-right: 0.5rem;
+        scroll-snap-align: center;
+        transform-origin: center left;
+        transform-style: preserve-3d;
+        will-change: transform, opacity;
+      }
+      .tech-item::before {
+        content: "";
+        position: absolute;
+        left: -29px;
+        top: 0.45em;
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: var(--indigo-2);
+        border: 1.4px solid var(--brass);
+        transition:
+          background 0.2s ease,
+          box-shadow 0.2s ease;
+      }
+      .tech-item:hover::before,
+      .tech-item:focus-visible::before,
+      .tech-item.active::before {
+        background: var(--brass);
+        box-shadow: 0 0 8px var(--brass-bright);
+      }
+      .tech-item h3 {
+        font-size: clamp(1rem, 0.94rem + 0.25vw, 1.12rem);
+        margin-bottom: 0.15em;
+        transition: color 0.2s ease;
+        overflow-wrap: anywhere;
+      }
+      .tech-item:hover h3,
+      .tech-item:focus-visible h3,
+      .tech-item.active h3 {
+        color: var(--brass-text);
+      }
+      .tech-item .tech-sub {
+        font-family: var(--mono);
+        font-size: 0.64rem;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--starlight-dim);
+      }
+      .tech-item .tech-tagline {
+        font-size: 0.8rem;
+        color: var(--starlight-dim);
+        margin-top: 0.25em;
+      }
+
+      /* ---------- CENTER: avatar ---------- */
+      .avatar-col {
+        align-items: center;
+        justify-content: center;
+        gap: var(--space-2);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+      }
+      .avatar-col::-webkit-scrollbar {
+        display: none;
+        width: 0;
+        height: 0;
+      }
+      .avatar-stage {
+        --stage: clamp(190px, 14vw + 12vh, 260px);
+        position: relative;
+        width: var(--stage);
+        height: var(--stage);
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .astrolabe-ring {
+        position: absolute;
+        inset: 0;
+      }
+      .astrolabe-ring svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      .ring-outer {
+        animation: spin 140s linear infinite;
+      }
+      .ring-inner {
+        inset: 8.5%;
+        animation: spin-rev 100s linear infinite;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      @keyframes spin-rev {
+        to {
+          transform: rotate(-360deg);
+        }
+      }
+
+      .avatar-figure {
+        position: relative;
+        width: calc(var(--stage) * 0.577);
+        height: calc(var(--stage) * 0.577);
+        border-radius: 50%;
+        animation: breathe 5.5s ease-in-out infinite;
+        filter: drop-shadow(0 0 18px rgba(196, 136, 31, 0.45));
+      }
+      @keyframes breathe {
+        0%,
+        100% {
+          transform: scale(1);
+        }
+        50% {
+          transform: scale(1.03);
+        }
+      }
+      .avatar-photo {
+        width: 100%;
+        height: 100%;
+        border-radius: 50%;
+        object-fit: cover;
+        display: block;
+        border: 3px solid var(--brass);
+        box-shadow:
+          0 0 0 6px var(--indigo),
+          0 4px 22px rgba(58, 44, 24, 0.18);
+      }
+      .avatar-photo-ring {
+        position: absolute;
+        inset: -9px;
+        border-radius: 50%;
+        border: 1px solid var(--line);
+        pointer-events: none;
+      }
+
+      .orbit-dot {
+        position: absolute;
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background: var(--teal);
+        top: 50%;
+        left: 50%;
+        box-shadow: 0 0 6px var(--teal);
+      }
+      .orbit-dot.d1 {
+        --orbit-r: calc(var(--stage) * 0.469);
+        animation: orbit1 9s linear infinite;
+      }
+      .orbit-dot.d2 {
+        --orbit-r: calc(var(--stage) * 0.377);
+        animation: orbit2 13s linear infinite;
+        background: var(--brass-bright);
+        box-shadow: 0 0 6px var(--brass-bright);
+      }
+      @keyframes orbit1 {
+        from {
+          transform: rotate(0deg) translateX(var(--orbit-r)) rotate(0deg);
+        }
+        to {
+          transform: rotate(360deg) translateX(var(--orbit-r)) rotate(-360deg);
+        }
+      }
+      @keyframes orbit2 {
+        from {
+          transform: rotate(90deg) translateX(var(--orbit-r)) rotate(-90deg);
+        }
+        to {
+          transform: rotate(450deg) translateX(var(--orbit-r)) rotate(-450deg);
+        }
+      }
+
+      .speech-bubble {
+        position: absolute;
+        bottom: calc(100% + 0.6rem);
+        left: 50%;
+        transform: translateX(-50%) translateY(6px);
+        width: min(300px, 80vw);
+        text-align: center;
+        font-family: var(--display);
+        font-size: clamp(0.92rem, 0.86rem + 0.3vw, 1.05rem);
+        font-style: italic;
+        color: var(--parchment);
+        text-wrap: balance;
+        opacity: 0;
+        transition:
+          opacity 0.4s ease,
+          transform 0.4s ease;
+        pointer-events: none;
+      }
+      .speech-bubble.visible {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+      }
+
+      .avatar-controls {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.6rem;
+        width: 100%;
+        max-width: 320px;
+        flex: 0 0 auto;
+      }
+      .begin-btn,
+      .mic-btn {
+        font-family: var(--mono);
+        font-size: 0.75rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        background: transparent;
+        border: 1px solid var(--brass);
+        color: var(--brass-text);
+        padding: 0.6em 1.3em;
+        border-radius: 999px;
+        transition: all 0.2s ease;
+        max-width: 100%;
+      }
+      .begin-btn:hover,
+      .mic-btn:hover {
+        background: var(--brass);
+        color: var(--on-accent);
+      }
+      .mic-btn.listening {
+        background: var(--ember);
+        border-color: var(--ember);
+        color: #fff;
+        animation: pulse-btn 1.2s ease-in-out infinite;
+      }
+      @keyframes pulse-btn {
+        0%,
+        100% {
+          box-shadow: 0 0 0 0 rgba(181, 101, 75, 0.5);
+        }
+        50% {
+          box-shadow: 0 0 0 8px rgba(181, 101, 75, 0);
+        }
+      }
+
+      .text-fallback {
+        display: flex;
+        gap: 0.5rem;
+        width: 100%;
+      }
+      .text-fallback input {
+        flex: 1 1 auto;
+        min-width: 0;
+        background: var(--indigo);
+        border: 1px solid var(--line);
+        color: var(--starlight);
+        padding: 0.55em 0.85em;
+        border-radius: 999px;
+        font-family: var(--body);
+        font-size: 0.85rem;
+      }
+      .text-fallback input:focus {
+        border-color: var(--brass);
+      }
+      .text-fallback button {
+        flex: 0 0 auto;
+        background: var(--indigo-2);
+        border: 1px solid var(--line);
+        color: var(--starlight-dim);
+        border-radius: 999px;
+        padding: 0.55em 1em;
+        font-size: 0.78rem;
+      }
+      .text-fallback button:hover {
+        color: var(--brass-text);
+        border-color: var(--brass);
+      }
+      .stt-note {
+        font-family: var(--mono);
+        font-size: 0.66rem;
+        color: var(--starlight-dim);
+        text-align: center;
+      }
+
+      /* ---------- RIGHT: feedback — experience log panel ---------- */
+      .feedback-col {
+        align-items: stretch;
+      }
+      .encounters-panel {
+        flex: 1 1 auto;
+        min-height: 0;
+        width: 100%;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 0.8rem;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: clamp(1rem, 0.6rem + 1.2vw, 1.6rem);
+        background: radial-gradient(ellipse 90% 70% at 0% 0%, rgba(181, 101, 75, 0.14), transparent 70%), var(--indigo);
+        cursor: pointer;
+        transition:
+          border-color 0.25s ease,
+          transform 0.15s ease;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+      }
+      .encounters-panel::-webkit-scrollbar {
+        display: none;
+        width: 0;
+        height: 0;
+      }
+      .encounters-panel:hover {
+        border-color: var(--ember);
+      }
+      .encounters-panel:active {
+        transform: scale(0.995);
+      }
+      .encounters-left {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.3em;
+      }
+      .encounters-eyebrow {
+        font-family: var(--mono);
+        font-size: 0.63rem;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--ember);
+      }
+      .encounters-title {
+        font-size: clamp(1.15rem, 1rem + 0.7vw, 1.45rem);
+        text-wrap: balance;
+      }
+      .encounters-sub {
+        color: var(--starlight-dim);
+        font-size: 0.84rem;
+      }
+      .encounters-cta {
+        align-self: flex-start;
+        font-family: var(--mono);
+        font-size: 0.72rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--ember);
+        border: 1px solid var(--ember);
+        border-radius: 999px;
+        padding: 0.45em 1em;
+        white-space: nowrap;
+      }
+
+      /* ---------- BOTTOM: readings instruments row ---------- */
+      .readings-strip {
+        flex: 0 0 auto;
+        padding: 0 var(--shell-x) var(--space-2);
+        display: flex;
+        flex-direction: column;
+      }
+      .readings-strip .col-label {
+        min-height: 0;
+        margin-bottom: var(--space-1);
+      }
+      .instruments-inner {
+        display: grid;
+        width: 100%;
+        align-items: start;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+        gap: var(--space-2);
+      }
+      .instrument-card {
+        min-width: 0;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: var(--space-2) clamp(0.85rem, 0.6rem + 0.7vw, 1.5rem);
+        background: rgba(255, 255, 255, 0.45);
+        transition: border-color 0.2s ease;
+      }
+      .instrument-card.active {
+        border-color: var(--brass);
+      }
+      .instrument-head {
+        display: flex;
+        align-items: center;
+        gap: 0.6em;
+        margin-bottom: 0.35em;
+      }
+      .instrument-icon {
+        font-size: 1.05rem;
+        color: var(--brass-text);
+      }
+      .instrument-title {
+        font-family: var(--display);
+        font-size: 1.1rem;
+        color: var(--parchment);
+      }
+      .instrument-desc {
+        font-size: 0.82rem;
+        color: var(--starlight-dim);
+        margin-bottom: 0.6rem;
+      }
+      .instrument-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        align-items: center;
+      }
+      .instrument-btn {
+        font-family: var(--mono);
+        font-size: 0.7rem;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        background: transparent;
+        border: 1px solid var(--teal);
+        color: var(--teal);
+        padding: 0.5em 0.95em;
+        border-radius: 999px;
+        transition: all 0.2s ease;
+      }
+      .instrument-btn:hover {
+        background: var(--teal);
+        color: #fff;
+      }
+      .instrument-btn.recording {
+        border-color: var(--ember);
+        color: var(--ember);
+        animation: pulse-btn 1.2s ease-in-out infinite;
+      }
+      .instrument-status {
+        font-family: var(--mono);
+        font-size: 0.68rem;
+        color: var(--starlight-dim);
+      }
+      .instrument-preview:not(:empty) {
+        margin-top: 0.6rem;
+      }
+      .instrument-preview img {
+        max-width: 100%;
+        max-height: 104px;
+        object-fit: cover;
+        border-radius: 8px;
+        border: 1px solid var(--line);
+        display: block;
+      }
+      .instrument-preview video {
+        max-width: 100%;
+        border-radius: 8px;
+        border: 1px solid var(--line);
+        display: block;
+      }
+      .instrument-preview audio {
+        width: 100%;
+        margin-top: 0.4rem;
+        height: 32px;
+      }
+      .file-input-label {
+        display: inline-flex;
+        align-items: center;
+        cursor: pointer;
+        font-family: var(--mono);
+        font-size: 0.7rem;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--starlight-dim);
+        border: 1px dashed var(--line);
+        border-radius: 999px;
+        padding: 0.5em 0.95em;
+        transition: all 0.2s ease;
+      }
+      .file-input-label:hover {
+        color: var(--brass-text);
+        border-color: var(--brass);
+      }
+      .instrument-card input[type="file"] {
+        display: none;
+      }
+
+      /* ============================================================
+     RESPONSIVE BREAKPOINTS
+     ============================================================ */
+
+      /* --- desktop stage: lock the viewport, columns scroll internally --- */
+      @media (min-width: 1081px) {
+        html,
+        body {
+          overflow: hidden;
+        }
+        .page-shell {
+          height: 100vh;
+          height: 100dvh;
+        }
+      }
+
+      /* --- short desktop / laptop viewports --- */
+      @media (min-width: 1081px) and (max-height: 760px) {
+        .tagline-bar {
+          padding-top: 0.35rem;
+          padding-bottom: 0.35rem;
+        }
+        .avatar-stage {
+          --stage: clamp(160px, 22vh, 210px);
+        }
+        .instrument-desc {
+          display: none;
+        }
+        .instrument-preview img {
+          max-height: 76px;
+        }
+      }
+
+      /* --- tablet & below: document flow, single column --- */
+      @media (max-width: 1080px) {
+        .hero {
+          grid-template-columns: minmax(0, 1fr);
+          gap: var(--space-3);
+          padding-top: var(--space-1);
+        }
+        .hero-col {
+          min-height: auto;
+        }
+        /* the guide leads on small screens */
+        /* head-room above the stage so the guide’s speech bubble never clips */
+        .avatar-col {
+          order: 1;
+          overflow: visible;
+          padding-block: 3.25rem var(--space-1);
+        }
+        .feedback-col {
+          order: 2;
+        }
+        .constellation-col {
+          order: 3;
+        }
+        .col-label {
+          min-height: 0;
+        }
+        .tech-track {
+          max-height: 62vh;
+          max-height: 62dvh;
+          overflow-y: auto;
+          perspective: none;
+          scrollbar-width: thin;
+          scrollbar-color: var(--brass) transparent;
+          -ms-overflow-style: auto;
+        }
+        .tech-track::-webkit-scrollbar {
+          display: block;
+          width: 5px;
+        }
+        .tech-track::-webkit-scrollbar-thumb {
+          background: var(--brass);
+          border-radius: 3px;
+        }
+        .tech-item {
+          transform: none !important;
+          opacity: 1 !important;
+          scroll-snap-align: none;
+          transform-style: flat;
+          will-change: auto;
+        }
+        .encounters-panel {
+          flex: 0 0 auto;
+          overflow: visible;
+          justify-content: flex-start;
+        }
+        .readings-strip {
+          padding-bottom: var(--space-3);
+        }
+      }
+
+      /* --- phones --- */
+      @media (max-width: 640px) {
+        .nav {
+          padding-block: 0.65rem;
+        }
+        .nav-mark {
+          flex: 1 1 100%;
+        }
+        .nav-tag {
+          flex: 0 0 auto;
+        }
+        .tagline-bar {
+          padding-block: 0.7rem;
+        }
+        .col-label {
+          font-size: 0.66rem;
+          letter-spacing: 0.14em;
+        }
+        .tech-count-badge {
+          font-size: 0.58rem;
+        }
+        .tech-track {
+          max-height: 70vh;
+          max-height: 70dvh;
+          padding-left: 28px;
+        }
+        .tech-item::before {
+          left: -24px;
+        }
+        .encounters-cta {
+          align-self: stretch;
+          text-align: center;
+        }
+        .instruments-inner {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .speech-bubble {
+          width: min(320px, 88vw);
+        }
+      }
+
+      /* --- landscape phones: the stage would swallow the screen --- */
+      @media (max-width: 1080px) and (max-height: 520px) and (orientation: landscape) {
+        .avatar-stage {
+          --stage: 150px;
+        }
+        .tagline-bar {
+          display: none;
+        }
+      }
+
+      /* --- touch devices: comfortable hit targets --- */
+      @media (pointer: coarse) {
+        .instrument-btn,
+        .file-input-label,
+        .begin-btn,
+        .mic-btn,
+        .text-fallback button,
+        .encounters-cta {
+          min-height: 44px;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+        }
+        .tech-item {
+          padding-block: 0.15rem;
+        }
+      }
+
+      /* ---------- modals ---------- */
+      .modal-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 50;
+        background: rgba(6, 8, 14, 0.82);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: clamp(0.75rem, 0.4rem + 1.5vw, 1.5rem);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.25s ease;
+      }
+      .modal-overlay.open {
+        opacity: 1;
+        pointer-events: auto;
+      }
+      .modal-box {
+        background: linear-gradient(180deg, var(--indigo), var(--void));
+        border: 1px solid var(--brass);
+        border-radius: 14px;
+        max-width: 520px;
+        width: 100%;
+        max-height: 88vh;
+        max-height: 88dvh;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        padding: clamp(1.25rem, 0.9rem + 1.6vw, 2.25rem);
+        position: relative;
+        transform: translateY(14px);
+        transition: transform 0.25s ease;
+        scrollbar-width: thin;
+        scrollbar-color: var(--brass) transparent;
+      }
+      .modal-box::-webkit-scrollbar {
+        width: 6px;
+      }
+      .modal-box::-webkit-scrollbar-thumb {
+        background: var(--brass);
+        border-radius: 3px;
+      }
+      .modal-box::-webkit-scrollbar-track {
+        background: transparent;
+      }
+      .modal-overlay.open .modal-box {
+        transform: translateY(0);
+      }
+      .modal-close {
+        position: absolute;
+        top: var(--space-1);
+        right: var(--space-1);
+        z-index: 1;
+        min-width: 44px;
+        min-height: 44px;
+        background: none;
+        border: none;
+        color: var(--starlight-dim);
+        font-size: 1.4rem;
+        line-height: 1;
+        padding: 0.2em 0.5em;
+      }
+      .modal-close:hover {
+        color: var(--brass-text);
+      }
+      .modal-eyebrow {
+        font-family: var(--mono);
+        font-size: 0.7rem;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--brass-text);
+        margin-bottom: 0.5em;
+      }
+      .modal-title {
+        font-size: clamp(1.45rem, 1.15rem + 1.3vw, 1.9rem);
+        margin-bottom: 0.6em;
+        text-wrap: balance;
+      }
+      .modal-body p {
+        color: var(--starlight-dim);
+        font-size: 0.92rem;
+        margin-bottom: 0.9em;
+      }
+      .tech-origin {
+        font-family: var(--mono);
+        font-size: 0.72rem;
+        letter-spacing: 0.04em;
+        color: var(--brass-text);
+        text-transform: uppercase;
+      }
+      .tech-symptoms {
+        margin-bottom: 0.9em;
+      }
+      .tech-symptoms-label {
+        font-family: var(--mono);
+        font-size: 0.66rem;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--brass-text);
+        margin-bottom: 0.4em;
+      }
+      .tech-symptoms ul {
+        margin: 0;
+        padding-left: 1.1em;
+        color: var(--starlight-dim);
+        font-size: 0.88rem;
+      }
+      .tech-symptoms li {
+        margin-bottom: 0.2em;
+      }
+      .tech-precaution {
+        font-size: 0.8rem !important;
+        font-style: italic;
+        padding-top: 0.8em;
+        margin-top: 0.8em;
+        margin-bottom: 0 !important;
+        border-top: 1px dashed var(--line);
+      }
+      .modal-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.9rem 1.5rem;
+        margin-top: var(--space-2);
+        padding-top: var(--space-2);
+        border-top: 1px dashed var(--line);
+      }
+      .modal-meta div {
+        font-family: var(--mono);
+        font-size: 0.7rem;
+        color: var(--starlight-dim);
+      }
+      .modal-meta strong {
+        display: block;
+        color: var(--parchment);
+        font-family: var(--body);
+        font-size: 0.9rem;
+        font-weight: 500;
+      }
+
+      .form-row {
+        margin-bottom: var(--space-2);
+      }
+      .form-row label {
+        display: block;
+        font-family: var(--mono);
+        font-size: 0.68rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--starlight-dim);
+        margin-bottom: 0.4em;
+      }
+      .form-row select,
+      .form-row input,
+      .form-row textarea {
+        width: 100%;
+        background: var(--indigo-2);
+        border: 1px solid var(--line);
+        color: var(--starlight);
+        padding: 0.65em 0.8em;
+        border-radius: 8px;
+        font-family: var(--body);
+        font-size: 0.88rem;
+      }
+      .form-row select:focus,
+      .form-row input:focus,
+      .form-row textarea:focus {
+        border-color: var(--brass);
+      }
+      .form-row textarea {
+        min-height: 90px;
+        resize: vertical;
+      }
+      .form-submit {
+        width: 100%;
+        margin-top: var(--space-1);
+        font-family: var(--mono);
+        font-size: 0.78rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        background: var(--ember);
+        border: 1px solid var(--ember);
+        color: #fff;
+        padding: 0.75em;
+        border-radius: 999px;
+        transition: filter 0.2s ease;
+      }
+      .form-submit:hover {
+        filter: brightness(1.12);
+      }
+      .confirm-msg {
+        text-align: center;
+        font-family: var(--display);
+        font-style: italic;
+        color: var(--brass-text);
+        padding: var(--space-3) 0;
+        display: none;
+      }
+      .confirm-msg.visible {
+        display: block;
+      }
+
+      /* ---------- method picker (experience log) ---------- */
+      .method-picker {
+        margin-top: 0.55rem;
+        max-height: 186px;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 0.6rem;
+        background: var(--indigo);
+        scrollbar-width: thin;
+        scrollbar-color: var(--brass) transparent;
+      }
+      .method-picker::-webkit-scrollbar {
+        width: 5px;
+      }
+      .method-picker::-webkit-scrollbar-thumb {
+        background: var(--brass);
+        border-radius: 3px;
+      }
+      .method-chip {
+        position: relative;
+        display: inline-flex;
+        cursor: pointer;
+        max-width: 100%;
+      }
+      .method-chip input {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        cursor: pointer;
+      }
+      .method-chip span {
+        display: inline-block;
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-family: var(--mono);
+        font-size: 0.66rem;
+        letter-spacing: 0.03em;
+        color: var(--starlight-dim);
+        background: var(--indigo-2);
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        padding: 0.42em 0.85em;
+        transition: all 0.18s ease;
+      }
+      .method-chip:hover span {
+        color: var(--brass-text);
+        border-color: var(--brass);
+      }
+      .method-chip input:checked + span {
+        background: var(--brass);
+        border-color: var(--brass);
+        color: var(--on-accent);
+      }
+      .method-chip input:focus-visible + span {
+        outline: 2px solid var(--brass-bright);
+        outline-offset: 2px;
+      }
+      .method-chip.hidden {
+        display: none;
+      }
+      .method-picker-empty {
+        font-family: var(--mono);
+        font-size: 0.66rem;
+        color: var(--starlight-dim);
+        padding: 0.3em;
+      }
+      .method-picker-note {
+        font-family: var(--mono);
+        font-size: 0.64rem;
+        color: var(--starlight-dim);
+        margin-top: 0.45rem;
+      }
+      .method-picker-note.warn {
+        color: var(--ember);
+      }
+      @media (pointer: coarse) {
+        .method-chip span {
+          padding: 0.6em 1em;
+        }
+      }
+
+      @media (max-width: 640px) {
+        .form-row select,
+        .form-row input,
+        .form-row textarea,
+        .text-fallback input {
+          font-size: 16px;
+        }
+        .modal-overlay {
+          align-items: flex-end;
+          padding: 0;
+        }
+        .modal-box {
+          max-height: 92dvh;
+          border-radius: 16px 16px 0 0;
+          border-bottom: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="starsBg"></div>
+
+    <div class="page-shell">
+      <header class="nav">
+        <div class="nav-mark">✦ TEMPLE OF HEALING <span>/ a space for what you carry</span></div>
+        <div class="nav-tag">session 001</div>
+      </header>
+
+      <div class="tagline-bar">
+        <p>There are numerous ways to heal ourselves.</p>
+      </div>
+
+      <main>
+        <section class="hero" id="hero">
+          <!-- ============ LEFT: METHODS — fixed scroll list ============ -->
+          <div class="hero-col constellation-col">
+            <h2 class="col-label">Methods <span class="tech-count-badge" id="techCountBadge">50+ methods · many more to come</span></h2>
+            <div class="tech-track" id="techTrack"></div>
+          </div>
+
+          <!-- ============ CENTER: AVATAR ============ -->
+          <div class="hero-col avatar-col">
+            <div class="avatar-stage">
+              <div class="astrolabe-ring ring-outer">
+                <svg viewBox="0 0 260 260">
+                  <circle cx="130" cy="130" r="125" fill="none" stroke="var(--brass)" stroke-width="1" opacity="0.35" />
+                  <g id="ticksOuter"></g>
+                </svg>
+              </div>
+              <div class="astrolabe-ring ring-inner">
+                <svg viewBox="0 0 216 216">
+                  <circle
+                    cx="108"
+                    cy="108"
+                    r="102"
+                    fill="none"
+                    stroke="var(--teal)"
+                    stroke-width="1"
+                    opacity="0.4"
+                    stroke-dasharray="2 6"
+                  />
+                </svg>
+              </div>
+              <div class="orbit-dot d1"></div>
+              <div class="orbit-dot d2"></div>
+
+              <div class="speech-bubble" id="speechBubble"></div>
+
+              <!-- practitioner photo avatar -->
+              <div class="avatar-figure" id="avatarFigure">
+                <div class="avatar-photo-ring"></div>
+                <img class="avatar-photo" src="/WhatsApp Image 2026-07-20 at 15.53.21.jpeg" alt="Your guide for this reading" />
+              </div>
+            </div>
+
+            <div class="avatar-controls">
+              <button class="begin-btn" id="beginBtn">Begin the reading</button>
+              <button class="mic-btn" id="micBtn" style="display: none">🎙 Speak your answer</button>
+              <form class="text-fallback" id="textFallbackForm" style="display: none">
+                <input type="text" id="textFallbackInput" placeholder="…or type it here" autocomplete="off" />
+                <button type="submit">Send</button>
+              </form>
+              <div class="stt-note" id="sttNote"></div>
+            </div>
+          </div>
+
+          <!-- ============ RIGHT: FEEDBACK — experience log ============ -->
+          <div class="hero-col feedback-col">
+            <h2 class="col-label">Feedback</h2>
+            <div class="encounters-panel" id="encountersBanner" tabindex="0" role="button" aria-haspopup="dialog">
+              <div class="encounters-left">
+                <span class="encounters-eyebrow">Experience Log · Your Practice</span>
+                <h2 class="encounters-title">
+                  Log your experience with these methods
+                  <span id="fieldLogCount" style="font-family: var(--mono); font-size: 0.7rem; color: var(--starlight-dim)"></span>
+                </h2>
+              </div>
+              <p class="encounters-sub">
+                Tried one of these remedies, or several together? Record what you did, how it felt, and what shifted — for your own record,
+                and for whoever reads it next.
+              </p>
+              <span class="encounters-cta">+ New entry</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============ BOTTOM: READING INSTRUMENTS ============ -->
+        <section class="readings-strip">
+          <h2 class="col-label">Readings</h2>
+          <div class="instruments-inner" id="instrumentsInner">
+            <div class="instrument-card" id="voiceCard">
+              <div class="instrument-head"><span class="instrument-icon">◈</span><span class="instrument-title">Voice</span></div>
+              <p class="instrument-desc">Record fifteen seconds — a sentence, a hum, your name — and let the instrument listen.</p>
+              <div class="instrument-actions">
+                <button class="instrument-btn" id="voiceRecordBtn">● Record</button>
+                <span class="instrument-status" id="voiceStatus"></span>
+              </div>
+              <div class="instrument-preview" id="voicePreview"></div>
+            </div>
+
+            <div class="instrument-card" id="photoCard">
+              <div class="instrument-head"><span class="instrument-icon">◈</span><span class="instrument-title">Face</span></div>
+              <p class="instrument-desc">A clear photo, even light, looking straight ahead.</p>
+              <div class="instrument-actions">
+                <button class="instrument-btn" data-camera-target="photo">Open camera</button>
+                <label class="file-input-label">Upload<input type="file" accept="image/*" data-upload-target="photo" /></label>
+              </div>
+              <div class="instrument-preview" id="photoPreview"></div>
+            </div>
+
+            <div class="instrument-card" id="palmCard">
+              <div class="instrument-head"><span class="instrument-icon">◈</span><span class="instrument-title">Palm</span></div>
+              <p class="instrument-desc">Flatten your dominant hand, palm up, fingers gently apart.</p>
+              <div class="instrument-actions">
+                <button class="instrument-btn" data-camera-target="palm">Open camera</button>
+                <label class="file-input-label">Upload<input type="file" accept="image/*" data-upload-target="palm" /></label>
+              </div>
+              <div class="instrument-preview" id="palmPreview"></div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- ============ METHOD MODAL ============ -->
+    <div class="modal-overlay" id="techniqueModal" role="dialog" aria-modal="true">
+      <div class="modal-box">
+        <button class="modal-close" id="techniqueModalClose" aria-label="Close">×</button>
+        <div class="modal-eyebrow" id="techEyebrow">Method</div>
+        <h3 class="modal-title" id="techTitle"></h3>
+        <div class="modal-body">
+          <p id="techOrigin" class="tech-origin"></p>
+          <p id="techBody"></p>
+          <div class="tech-symptoms">
+            <div class="tech-symptoms-label">Often sought for</div>
+            <ul id="techSymptoms"></ul>
+          </div>
+          <div class="modal-meta">
+            <div><strong id="techDuration"></strong>Duration</div>
+            <div><strong id="techContact"></strong>Contact</div>
+            <div><strong id="techBestFor"></strong>Best for</div>
+          </div>
+          <p id="techPrecaution" class="tech-precaution"></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ ENCOUNTERS MODAL ============ -->
+    <div class="modal-overlay" id="encountersModal" role="dialog" aria-modal="true">
+      <div class="modal-box">
+        <button class="modal-close" id="encountersModalClose" aria-label="Close">×</button>
+        <div class="modal-eyebrow">Experience Log Entry</div>
+        <h3 class="modal-title">What did you try?</h3>
+        <form id="encounterForm" novalidate>
+          <div class="form-row">
+            <label for="encSearch">Which method or methods?</label>
+            <input type="text" id="encSearch" placeholder="Search the methods — pick as many as apply" autocomplete="off" />
+            <div class="method-picker" id="methodPicker" role="group" aria-label="Methods you tried"></div>
+            <div class="method-picker-note" id="methodPickerNote" aria-live="polite">None selected yet</div>
+          </div>
+          <div class="form-row">
+            <label for="encType">How it went</label>
+            <select id="encType">
+              <option>Clear relief</option>
+              <option>Some improvement</option>
+              <option>Too early to tell</option>
+              <option>No change</option>
+              <option>Felt worse</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <label for="encDate">When you tried it</label>
+            <input type="date" id="encDate" />
+          </div>
+          <div class="form-row">
+            <label for="encWhere">Practitioner or place (optional)</label>
+            <input type="text" id="encWhere" placeholder="e.g. self-practice at home, or a centre in Ahmedabad" />
+          </div>
+          <div class="form-row">
+            <label for="encAccount">Your account</label>
+            <textarea
+              id="encAccount"
+              placeholder="What you were carrying, what the session was like, what changed afterwards — and how long it lasted."
+            ></textarea>
+          </div>
+          <div class="form-row">
+            <label>Voice account (optional)</label>
+            <div class="instrument-actions">
+              <button type="button" class="instrument-btn" id="encVoiceBtn">● Record instead</button>
+              <span class="instrument-status" id="encVoiceStatus"></span>
+            </div>
+            <div class="instrument-preview" id="encVoicePreview"></div>
+          </div>
+          <button type="submit" class="form-submit">Submit to the field log</button>
+        </form>
+        <div class="confirm-msg" id="encConfirm">Logged. Thank you — what you noticed helps the next person choose.</div>
+      </div>
+    </div>
+
+    <script>
+      /* ============================================================
+   PERSISTENT STORAGE LAYER
+   Uses the browser's built-in localStorage — a real Web API,
+   not a Claude-specific one — so this works identically whether
+   you're testing locally or deployed on any free static host
+   (GitHub Pages, Netlify, Vercel, Cloudflare Pages, etc.). No
+   server, database, or account needed. Data lives only in the
+   visitor's own browser/device — refresh keeps it, a different
+   device or browser starts fresh, and clearing site data wipes
+   it. Every read/write is wrapped so private-browsing mode or a
+   full storage quota never breaks the page — it just falls back
+   to session-only behavior.
+   ============================================================ */
+      const STORAGE_KEYS = {
+        profile: "profile:reading", // completed capture: {name, dob, time, place, completedAt}
+        draft: "profile:draft", // in-progress capture: {captured, stepIndex, updatedAt}
+        experiences: "experiences:log", // array of logged method experiences
+        encounters: "encounters:log", // legacy key from the earlier field log — kept so old entries aren't clobbered
+        voiceSample: "samples:voice", // instrument-card voice sample: {dataUrl, mimeType, recordedAt}
+        photoSample: "samples:photo", // {dataUrl, capturedAt}
+        palmSample: "samples:palm", // {dataUrl, capturedAt}
+      };
+      const STORAGE_PREFIX = "temple-of-healing::";
+
+      /* Kept async so every call site elsewhere in the file (which
+   already does `await storageGet(...)`) doesn't need to change —
+   localStorage itself is synchronous under the hood. */
+      async function storageGet(key) {
+        try {
+          const raw = localStorage.getItem(STORAGE_PREFIX + key);
+          return raw ? JSON.parse(raw) : null;
+        } catch (err) {
+          return null; // missing key, corrupted JSON, or storage blocked — treat as "nothing stored yet"
+        }
+      }
+      async function storageSet(key, value) {
+        try {
+          localStorage.setItem(STORAGE_PREFIX + key, JSON.stringify(value));
+          return true;
+        } catch (err) {
+          // Most likely QuotaExceededError (localStorage is ~5-10MB per site) or private-browsing restrictions
+          console.error("Storage save failed for", key, err);
+          return false;
+        }
+      }
+      async function storageDelete(key) {
+        try {
+          localStorage.removeItem(STORAGE_PREFIX + key);
+        } catch (err) {
+          /* nothing to delete */
+        }
+      }
+
+      /* Downscale a captured image before persisting, so photo/palm
+   captures stay well under the per-key size limit. */
+      function compressImageDataUrl(dataUrl, maxDim = 720, quality = 0.72) {
+        return new Promise((resolve) => {
+          const img = new Image();
+          img.onload = () => {
+            let { width, height } = img;
+            if (width > maxDim || height > maxDim) {
+              const scale = maxDim / Math.max(width, height);
+              width = Math.round(width * scale);
+              height = Math.round(height * scale);
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = width;
+            canvas.height = height;
+            canvas.getContext("2d").drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL("image/jpeg", quality));
+          };
+          img.onerror = () => resolve(dataUrl); // fall back to the original if it won't decode
+          img.src = dataUrl;
+        });
+      }
+
+      /* ============================================================
+   STARFIELD
+   ============================================================ */
+      (function starfield() {
+        const bg = document.getElementById("starsBg");
+        const count = 90;
+        for (let i = 0; i < count; i++) {
+          const s = document.createElement("div");
+          s.className = "star";
+          const size = Math.random() * 2 + 0.5;
+          s.style.width = size + "px";
+          s.style.height = size + "px";
+          s.style.left = Math.random() * 100 + "%";
+          s.style.top = Math.random() * 100 + "%";
+          s.style.setProperty("--min-op", (Math.random() * 0.15 + 0.05).toFixed(2));
+          s.style.setProperty("--max-op", (Math.random() * 0.5 + 0.4).toFixed(2));
+          s.style.animationDuration = Math.random() * 4 + 3 + "s";
+          s.style.animationDelay = Math.random() * 4 + "s";
+          bg.appendChild(s);
+        }
+      })();
+
+      /* ============================================================
+   ASTROLABE RING TICKS
+   ============================================================ */
+      (function ticks() {
+        const g = document.getElementById("ticksOuter");
+        const cx = 130,
+          cy = 130,
+          r1 = 112,
+          r2 = 122;
+        for (let deg = 0; deg < 360; deg += 10) {
+          const rad = (deg * Math.PI) / 180;
+          const x1 = cx + r1 * Math.cos(rad),
+            y1 = cy + r1 * Math.sin(rad);
+          const x2 = cx + r2 * Math.cos(rad),
+            y2 = cy + r2 * Math.sin(rad);
+          const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+          line.setAttribute("x1", x1);
+          line.setAttribute("y1", y1);
+          line.setAttribute("x2", x2);
+          line.setAttribute("y2", y2);
+          line.setAttribute("stroke", "var(--brass)");
+          line.setAttribute("stroke-width", deg % 90 === 0 ? 1.6 : 0.7);
+          line.setAttribute("opacity", deg % 90 === 0 ? 0.7 : 0.3);
+          g.appendChild(line);
+        }
+      })();
+
+      /* ============================================================
+   TECHNIQUES — fixed scroll list
+   ============================================================ */
+      const TECHNIQUES = [
+        {
+          id: "ayurveda",
+          name: "Ayurveda (Doshic Balancing)",
+          category: "Physical",
+          origin: "India, over 3,000 years old; one of the world's oldest continuously practiced medical systems.",
+          tagline: "Ayurveda is a complete system of natural medicine built on the idea that health depends on the…",
+          body: "Ayurveda is a complete system of natural medicine built on the idea that health depends on the balance of three biological energies, or doshas — Vata (air/space), Pitta (fire/water), and Kapha (earth/water). Each person has a unique constitution (Prakriti), and disease is understood as a state of imbalance among these…",
+          symptoms: [
+            "Digestive issues (bloating, acidity, irregular appetite)",
+            "Chronic fatigue and low stamina",
+            "Skin problems (dryness, acne, eczema-like symptoms)",
+            "Sleep disturbances",
+          ],
+          precaution:
+            "Herbal formulations should be taken under a qualified practitioner's guidance, as some herbs interact with prescription medication",
+          duration: "45–60 min",
+          contact: "None",
+          bestFor: "Digestive issues (bloating, acidity,…",
+        },
+        {
+          id: "panchakarma-detox",
+          name: "Panchakarma Detox",
+          category: "Physical",
+          origin: "India; a core therapeutic branch of classical Ayurveda described in ancient texts like the Charaka Samhita.",
+          tagline: "Panchakarma ('five actions') is Ayurveda's flagship detoxification protocol, designed to remove…",
+          body: "Panchakarma ('five actions') is Ayurveda's flagship detoxification protocol, designed to remove deep-seated toxins (ama) from the body's tissues. It's a supervised, multi-stage program — not a single treatment — usually conducted over 7 to 21 days at a dedicated Ayurvedic center, combining oil therapies, sweating…",
+          symptoms: [
+            "Toxin buildup and general sluggishness",
+            "Skin disorders linked to internal imbalance",
+            "Joint stiffness",
+            "Poor digestion and metabolic slowdown",
+          ],
+          precaution: "Should only be undertaken at a reputable, licensed Ayurvedic facility under professional supervision",
+          duration: "7–21 days",
+          contact: "None",
+          bestFor: "Toxin buildup and general sluggishness",
+        },
+        {
+          id: "abhyanga",
+          name: "Abhyanga (Ayurvedic Oil Massage)",
+          category: "Physical",
+          origin: "India; a foundational daily self-care (dinacharya) practice in classical Ayurveda.",
+          tagline: "Abhyanga is a warm, herb-infused oil massage applied to the entire body using long, rhythmic…",
+          body: "Abhyanga is a warm, herb-infused oil massage applied to the entire body using long, rhythmic strokes. It is one of the most widely practiced Ayurvedic therapies, used both as a daily home ritual and as a professional spa/clinical treatment, often as preparation before Panchakarma.",
+          symptoms: ["Muscle tension and stiffness", "Dry or rough skin", "Poor circulation", "General fatigue"],
+          precaution: "Avoid on broken or infected skin, right after eating, or during fever",
+          duration: "45–60 min",
+          contact: "Light",
+          bestFor: "Muscle tension and stiffness",
+        },
+        {
+          id: "nasya",
+          name: "Nasya (Nasal Therapy)",
+          category: "Physical",
+          origin: "India; one of the five main Panchakarma procedures in classical Ayurveda.",
+          tagline: "Nasya involves administering medicated oils, powders, or herbal extracts through the nostrils.",
+          body: "Nasya involves administering medicated oils, powders, or herbal extracts through the nostrils. Ayurveda considers the nose the gateway to the head, and Nasya is used to clear the sinuses while addressing what practitioners describe as balancing 'prana' (vital energy) in the head region.",
+          symptoms: ["Sinus congestion", "Recurring headaches", "Seasonal allergies", "Mental fogginess linked to blocked sinuses"],
+          precaution: "Not performed during active nosebleeds, acute sinus infection with fever, or immediately after eating",
+          duration: "15–20 min",
+          contact: "None",
+          bestFor: "Sinus congestion",
+        },
+        {
+          id: "basti",
+          name: "Basti (Medicated Enema Therapy)",
+          category: "Physical",
+          origin: "India; considered the most important of the five Panchakarma procedures in classical Ayurvedic texts.",
+          tagline: "Basti is a therapeutic enema using medicated oils or herbal decoctions, administered through the…",
+          body: "Basti is a therapeutic enema using medicated oils or herbal decoctions, administered through the rectum. Ayurveda regards the colon as the primary seat of Vata dosha, so Basti is considered especially effective for conditions linked to Vata imbalance, including joint and nerve-related issues.",
+          symptoms: [
+            "Chronic constipation",
+            "Joint pain and stiffness",
+            "Nervous system disorders and Vata-related restlessness",
+            "Lower back pain",
+          ],
+          precaution: "Must be performed by a qualified Ayurvedic practitioner — not a home remedy",
+          duration: "20–30 min",
+          contact: "None",
+          bestFor: "Chronic constipation",
+        },
+        {
+          id: "marma-point-therapy",
+          name: "Marma Point Therapy",
+          category: "Physical",
+          origin: "India; an ancient Ayurvedic system, closely related to the martial art of Kalaripayattu from Kerala.",
+          tagline: "Marma therapy works with 107 vital points on the body where muscles, veins, ligaments, bones, and…",
+          body: "Marma therapy works with 107 vital points on the body where muscles, veins, ligaments, bones, and joints are believed to intersect, corresponding to concentrated energy junctions. Gentle to firm pressure, massage, or in some traditions subtle needling, is applied to these points to release blockages and restore energy…",
+          symptoms: [
+            "Chronic and localized pain",
+            "Sense of blocked or stagnant energy",
+            "Muscular stiffness",
+            "Tension-related headaches",
+          ],
+          precaution: "Avoid firm pressure over recent injuries, fractures, or inflamed areas",
+          duration: "30–60 min",
+          contact: "Firm",
+          bestFor: "Chronic and localized pain",
+        },
+        {
+          id: "rasayana",
+          name: "Rasayana (Rejuvenation Therapy)",
+          category: "Physical",
+          origin: "India; one of the eight classical branches of Ayurveda, focused specifically on longevity and vitality.",
+          tagline: "Rasayana is Ayurveda's dedicated science of rejuvenation — a combination of specific herbs,…",
+          body: "Rasayana is Ayurveda's dedicated science of rejuvenation — a combination of specific herbs, minerals, diet, and lifestyle practices intended to nourish tissues, slow age-related decline, and restore vitality after illness. It is often prescribed after Panchakarma, when the body is considered most receptive to…",
+          symptoms: [
+            "Signs of premature aging (fatigue, low resilience)",
+            "Low immunity or frequent minor illness",
+            "General low vitality and stamina",
+            "Slow recovery after illness or major life stress",
+          ],
+          precaution: "Herbal formulations can interact with medications — disclose all current medications to the practitioner",
+          duration: "6 wks",
+          contact: "None",
+          bestFor: "Signs of premature aging (fatigue, low…",
+        },
+        {
+          id: "hatha-yoga-asanas",
+          name: "Hatha Yoga Asanas",
+          category: "Physical",
+          origin: "India; classical Hatha Yoga texts date back to roughly the 15th century, building on earlier yogic traditions.",
+          tagline: "Hatha Yoga is the physical branch of yoga built around asanas (postures) combined with breath…",
+          body: "Hatha Yoga is the physical branch of yoga built around asanas (postures) combined with breath awareness. It is the most widely practiced form of yoga globally and forms the foundation for most modern yoga styles, aiming to build strength, flexibility, and a calm, focused mind through deliberate, held postures.",
+          symptoms: [
+            "Physical stiffness and poor flexibility",
+            "Poor posture from sedentary habits",
+            "Low overall strength and stamina",
+            "Stress-related muscular tension",
+          ],
+          precaution:
+            "Certain postures should be modified or avoided with specific injuries, high blood pressure, or during pregnancy — inform your instructor",
+          duration: "60–90 min",
+          contact: "None",
+          bestFor: "Physical stiffness and poor flexibility",
+        },
+        {
+          id: "jal-neti",
+          name: "Jal Neti (Nasal Cleansing)",
+          category: "Physical",
+          origin: "India; a traditional yogic cleansing practice (one of the six shatkarmas) with roots in Hatha Yoga texts.",
+          tagline: "Jal Neti is a nasal irrigation technique using a specially shaped pot (neti pot) to pass a lukewarm…",
+          body: "Jal Neti is a nasal irrigation technique using a specially shaped pot (neti pot) to pass a lukewarm saline solution through the nasal passages. It is a widely practiced daily hygiene ritual in yogic tradition, now also recommended by some conventional ENT practitioners for sinus care.",
+          symptoms: [
+            "Sinus blockage and congestion",
+            "Seasonal or dust-related allergies",
+            "Mild nasal dryness or irritation",
+            "Post-nasal drip",
+          ],
+          precaution:
+            "Use only sterile, distilled, previously boiled, or specifically filtered water — never untreated tap water, due to rare but serious infection risk",
+          duration: "5 min",
+          contact: "None",
+          bestFor: "Sinus blockage and congestion",
+        },
+        {
+          id: "kapalbhati",
+          name: "Kapalbhati (Skull Shining Breath)",
+          category: "Physical",
+          origin: "India; one of the six classical shatkarmas (cleansing techniques) in Hatha Yoga.",
+          tagline: "Kapalbhati is a forceful breathing technique involving rapid, active exhalations through the nose…",
+          body: "Kapalbhati is a forceful breathing technique involving rapid, active exhalations through the nose with passive inhalation, performed while seated. The name translates to 'skull shining,' reflecting the traditional belief that the practice clears and energizes the mind.",
+          symptoms: ["Sluggish digestion", "Mental fog or low alertness", "Low morning energy", "A feeling of stagnation in the body"],
+          precaution:
+            "Not recommended during pregnancy, for people with high blood pressure, hernia, recent abdominal surgery, epilepsy, or heart conditions",
+          duration: "5–10 min",
+          contact: "None",
+          bestFor: "Sluggish digestion",
+        },
+        {
+          id: "surya-namaskar-therapy",
+          name: "Surya Namaskar Therapy",
+          category: "Physical",
+          origin: "India; a classical yogic sequence, meaning 'Sun Salutation,' traditionally practiced at sunrise.",
+          tagline: "Surya Namaskar is a flowing sequence of 12 linked postures synchronized with breath, traditionally…",
+          body: "Surya Namaskar is a flowing sequence of 12 linked postures synchronized with breath, traditionally performed facing the rising sun. It functions as a complete full-body warm-up and workout in itself, combining strength, flexibility, balance, and cardiovascular activation in one continuous flow.",
+          symptoms: [
+            "General stiffness and poor flexibility",
+            "Low stamina and cardiovascular fitness",
+            "Poor circulation",
+            "Sluggish start to the day",
+          ],
+          precaution:
+            "Modify or avoid backbends and forward folds with certain spinal conditions, high blood pressure, or during pregnancy — seek instructor guidance",
+          duration: "10–20 min",
+          contact: "None",
+          bestFor: "General stiffness and poor flexibility",
+        },
+        {
+          id: "ayurvedic-herbal-medicine",
+          name: "Ayurvedic Herbal Medicine (Rasashastra)",
+          category: "Physical",
+          origin: "India; Rasashastra is the classical Ayurvedic branch dealing with processed herbal, mineral, and metallic formulations.",
+          tagline: "Rasashastra is the specialized science within Ayurveda of preparing therapeutic compounds — herbs…",
+          body: "Rasashastra is the specialized science within Ayurveda of preparing therapeutic compounds — herbs combined with purified minerals and, in some formulations, processed metals — through detailed purification (shodhana) and processing methods intended to make them safe and bioavailable, then applying them to specific…",
+          symptoms: [
+            "A wide range of chronic ailments including digestive, respiratory, and joint conditions",
+            "Persistent conditions that haven't responded to general lifestyle changes",
+            "Deficiency-related low vitality",
+          ],
+          precaution:
+            "Only use formulations from licensed practitioners and reputable manufacturers, since improperly processed mineral/metal preparations can be genuinely…",
+          duration: "45 min",
+          contact: "None",
+          bestFor: "A wide range of chronic ailments…",
+        },
+        {
+          id: "siddha-medicine",
+          name: "Siddha Medicine",
+          category: "Physical",
+          origin:
+            "Tamil Nadu, South India; one of the oldest medical systems in the world, attributed to the Siddhars (enlightened sages).",
+          tagline: "Siddha medicine is a traditional healing system from South India that shares some philosophical…",
+          body: "Siddha medicine is a traditional healing system from South India that shares some philosophical ground with Ayurveda but has its own distinct diagnostic methods, pharmacology, and theoretical framework built around the balance of three humors (vatham, pitham, kapham) and the influence of the five elements.",
+          symptoms: [
+            "Chronic illness not responsive to symptomatic treatment",
+            "Skin diseases",
+            "Digestive disorders",
+            "Metabolic conditions",
+          ],
+          precaution: "Seek licensed Siddha practitioners, particularly for mineral-based formulations",
+          duration: "30–45 min",
+          contact: "None",
+          bestFor: "Chronic illness not responsive to…",
+        },
+        {
+          id: "unani-medicine",
+          name: "Unani Medicine",
+          category: "Physical",
+          origin:
+            "Ancient Greece (Unani means 'Greek'), developed further by Persian and Arab physicians, and widely established in India from the medieval period onward.",
+          tagline: "Unani medicine is based on the ancient theory of four bodily humors — blood, phlegm, yellow bile,…",
+          body: "Unani medicine is based on the ancient theory of four bodily humors — blood, phlegm, yellow bile, and black bile — and the concept of individual temperament (Mizaj). It is one of India's officially recognized traditional medical systems (AYUSH), with a long-established presence in hospitals and clinics across the…",
+          symptoms: [
+            "Chronic ailments across multiple body systems",
+            "Temperament-related imbalances (excess heat, cold, dryness, or dampness in the body)",
+            "Digestive and respiratory conditions",
+          ],
+          precaution: "Use licensed Unani practitioners and pharmacies",
+          duration: "30–45 min",
+          contact: "None",
+          bestFor: "Chronic ailments across multiple body…",
+        },
+        {
+          id: "naturopathy",
+          name: "Naturopathy",
+          category: "Physical",
+          origin:
+            "Developed in 19th-century Europe and the US, with a strong independent lineage of practice and dedicated institutions across India today.",
+          tagline: "Naturopathy is a system of healing that relies on natural elements — water, mud, sunlight, air,…",
+          body: "Naturopathy is a system of healing that relies on natural elements — water, mud, sunlight, air, diet, and fasting — to support the body's own self-healing capacity, avoiding pharmaceutical or invasive intervention wherever possible. In India it is a recognized AYUSH discipline, often practiced alongside yoga at…",
+          symptoms: [
+            "Lifestyle diseases (obesity, high blood pressure, mild diabetes-related symptoms)",
+            "Chronic toxin-related fatigue",
+            "Digestive sluggishness",
+            "General stress-related physical decline",
+          ],
+          precaution: "Fasting protocols should be supervised, especially for people with diabetes or other metabolic conditions",
+          duration: "20–45 min",
+          contact: "None",
+          bestFor: "Lifestyle diseases (obesity, high blood…",
+        },
+        {
+          id: "acupressure",
+          name: "Acupressure",
+          category: "Physical",
+          origin:
+            "China, thousands of years old, closely related to acupuncture and Traditional Chinese Medicine (TCM); now widely taught and practiced across India.",
+          tagline: "Acupressure applies firm finger, thumb, or tool-based pressure to specific points along the body's…",
+          body: "Acupressure applies firm finger, thumb, or tool-based pressure to specific points along the body's meridians — the same points used in acupuncture — without needles. It's a non-invasive, easily self-administered technique commonly taught in Indian wellness and physiotherapy settings.",
+          symptoms: ["Localized and general pain", "Muscular tension", "Nausea", "Headaches"],
+          precaution: "Avoid firm pressure directly over open wounds, varicose veins, or areas of acute injury",
+          duration: "Self-care: a few minutes per p",
+          contact: "Needles",
+          bestFor: "Localized and general pain",
+        },
+        {
+          id: "acupuncture",
+          name: "Acupuncture",
+          category: "Physical",
+          origin:
+            "China, over 2,000 years old, a core pillar of Traditional Chinese Medicine; offered in many Indian hospitals and standalone clinics today.",
+          tagline: "Acupuncture involves inserting very fine, sterile needles into specific points along the body's…",
+          body: "Acupuncture involves inserting very fine, sterile needles into specific points along the body's meridians to stimulate the nervous and circulatory systems. It is one of the most researched complementary therapies globally and is increasingly integrated into hospital pain-management and fertility-support programs in…",
+          symptoms: [
+            "Chronic pain conditions (back pain, arthritis-related pain)",
+            "Migraines and tension headaches",
+            "Fertility-related concerns as a complementary support",
+            "Nausea (including chemotherapy- or pregnancy-related)",
+          ],
+          precaution: "Always use a licensed acupuncturist using single-use sterile needles to eliminate infection risk",
+          duration: "30–60 min",
+          contact: "Needles",
+          bestFor: "Chronic pain conditions (back pain,…",
+        },
+        {
+          id: "reflexology",
+          name: "Reflexology",
+          category: "Physical",
+          origin:
+            "Ancient Egypt and China have early references; modern reflexology was systematized in the early 20th century and is now widely practiced across India in wellness and spa settings.",
+          tagline: "Reflexology is a focused pressure-based therapy applied to specific zones on the feet, hands, or…",
+          body: "Reflexology is a focused pressure-based therapy applied to specific zones on the feet, hands, or ears, based on the theory that these zones correspond to and influence specific organs and body systems. It is typically offered as a relaxing, non-invasive wellness treatment.",
+          symptoms: ["General fatigue", "Poor circulation", "Muscular and mental tension", "Mild stress-related discomfort"],
+          precaution: "Avoid on areas with open wounds, fractures, or acute inflammation of the feet/hands",
+          duration: "30–60 min",
+          contact: "None",
+          bestFor: "General fatigue",
+        },
+        {
+          id: "homeopathy",
+          name: "Homeopathy",
+          category: "Physical",
+          origin:
+            "Developed in Germany in the late 18th century by Samuel Hahnemann; extremely widely practiced in India, with government-recognized colleges and hospitals nationwide.",
+          tagline: "Homeopathy is based on the principle of 'like cures like' and uses highly diluted preparations of…",
+          body: "Homeopathy is based on the principle of 'like cures like' and uses highly diluted preparations of natural substances, chosen to match a person's specific and detailed symptom picture. It is one of the most widely used complementary systems in India, with an extensive network of licensed practitioners, colleges, and…",
+          symptoms: [
+            "A very broad range of chronic and acute ailments (allergies, skin conditions, digestive issues, recurrent infections)",
+            "Constitutional tendencies (recurring patterns of illness)",
+            "Emotional and physical symptoms considered together",
+          ],
+          precaution: "Homeopathic remedies should be taken exactly as directed by a qualified practitioner",
+          duration: "45–90 min",
+          contact: "None",
+          bestFor: "A very broad range of chronic and acute…",
+        },
+        {
+          id: "magnet-therapy",
+          name: "Magnet Therapy",
+          category: "Physical",
+          origin:
+            "Practices using magnets for health purposes date back centuries across several cultures; modern magnet therapy products are widely sold in India as wellness devices.",
+          tagline: "Magnet therapy involves applying static magnets — via bracelets, insoles, or wraps — to the body,…",
+          body: "Magnet therapy involves applying static magnets — via bracelets, insoles, or wraps — to the body, based on the claim that magnetic fields can improve blood flow and relieve pain. It is a popular, easily accessible, non-invasive wellness product category in India.",
+          symptoms: ["Chronic pain (joint, back)", "Inflammation-related discomfort", "Reports of poor circulation"],
+          precaution:
+            "Not recommended for people with pacemakers, implanted defibrillators, or other electronic medical devices, due to potential interference",
+          duration: "Worn continuously or for set d",
+          contact: "None",
+          bestFor: "Chronic pain (joint, back)",
+        },
+        {
+          id: "biofield-therapy-therapeutic-touch",
+          name: "Biofield Therapy / Therapeutic Touch",
+          category: "Physical",
+          origin:
+            "Developed in the 1970s in the United States by a nurse and a healer; practiced in some Indian hospital and palliative-care settings as a complementary comfort therapy.",
+          tagline: "Biofield therapy, sometimes called Therapeutic Touch, involves a practitioner using their hands —…",
+          body: "Biofield therapy, sometimes called Therapeutic Touch, involves a practitioner using their hands — either lightly touching or held just above the body — to sense and, per practitioner belief, rebalance the person's energy field. It is often used alongside conventional medical care, particularly in palliative and…",
+          symptoms: [
+            "Pain (as a complementary comfort measure)",
+            "Slow post-surgical or post-illness recovery",
+            "General physical and emotional discomfort during illness",
+          ],
+          precaution: "Should be used as a complementary comfort measure alongside, not instead of, appropriate medical treatment",
+          duration: "20–30 min",
+          contact: "None",
+          bestFor: "Pain (as a complementary comfort…",
+        },
+        {
+          id: "cupping-therapy",
+          name: "Cupping Therapy (Hijama)",
+          category: "Physical",
+          origin:
+            "Ancient Egypt, China, and the Middle East all have early cupping traditions; Hijama specifically refers to the wet-cupping form rooted in Middle Eastern and Islamic medical tradition, widely available in Indian Unani and wellness/spa settings.",
+          tagline: "Cupping therapy uses suction cups placed on the skin to draw blood flow to the surface, either as…",
+          body: "Cupping therapy uses suction cups placed on the skin to draw blood flow to the surface, either as 'dry' cupping (suction only) or 'wet' cupping/Hijama (small superficial incisions made before suction to draw a small amount of blood). It's popular for muscular pain relief and is also seen in elite sports recovery.",
+          symptoms: [
+            "Muscle pain and tightness",
+            "Localized tension",
+            "Poor circulation in specific muscle groups",
+            "General post-exertion soreness",
+          ],
+          precaution:
+            "Wet cupping (Hijama) should only be performed by a trained practitioner using sterile, single-use blades and proper hygiene protocols to prevent…",
+          duration: "20–40 min",
+          contact: "Light",
+          bestFor: "Muscle pain and tightness",
+        },
+        {
+          id: "su-jok-therapy",
+          name: "Su Jok Therapy",
+          category: "Physical",
+          origin:
+            "Developed in South Korea in the late 20th century by Professor Park Jae Woo; now widely taught at alternative-therapy institutes across India.",
+          tagline: "Su Jok ('hand-foot' in Korean) is a needle-free system based on the idea that the hands and feet…",
+          body: "Su Jok ('hand-foot' in Korean) is a needle-free system based on the idea that the hands and feet contain miniature correspondence maps of the entire body, similar in concept to reflexology but with its own distinct point system. Stimulating specific points on the hands or feet is used to address issues in the…",
+          symptoms: [
+            "Localized and general pain",
+            "Organ-linked functional complaints (as per practitioner assessment)",
+            "General ailments sought for quick, non-invasive relief",
+          ],
+          precaution: "Avoid firm stimulation over injured, infected, or broken skin on the hands/feet",
+          duration: "A few minutes for pressure-poi",
+          contact: "Needles",
+          bestFor: "Localized and general pain",
+        },
+        {
+          id: "chiropractic-therapy",
+          name: "Chiropractic Therapy",
+          category: "Physical",
+          origin:
+            "United States, founded in 1895; increasingly available in Indian metro cities as a specialized musculoskeletal treatment.",
+          tagline: "Chiropractic therapy centers on the diagnosis and treatment of musculoskeletal issues, particularly…",
+          body: "Chiropractic therapy centers on the diagnosis and treatment of musculoskeletal issues, particularly of the spine, using manual spinal manipulation (adjustment) to improve alignment, relieve pressure on nerves, and restore mobility, positioned as a drug-free approach to pain management.",
+          symptoms: [
+            "Back pain (lower and upper)",
+            "Neck pain and stiffness",
+            "Spinal misalignment-related discomfort",
+            "Joint pain linked to posture or alignment issues",
+          ],
+          precaution: "Should be performed only by a licensed, trained chiropractor",
+          duration: "20–40 min",
+          contact: "Firm",
+          bestFor: "Back pain (lower and upper)",
+        },
+        {
+          id: "pranayama",
+          name: "Pranayama (Breath Control)",
+          category: "Mental",
+          origin: "India; a core limb of classical yoga described in ancient texts such as the Yoga Sutras and Hatha Yoga Pradipika.",
+          tagline: "Pranayama is the deliberate regulation of breath — its rate, depth, and pattern — used to influence…",
+          body: "Pranayama is the deliberate regulation of breath — its rate, depth, and pattern — used to influence the nervous system and mental state. It ranges from simple slow breathing techniques to more advanced practices, and is widely taught both in yoga studios and increasingly referenced in stress-management and clinical…",
+          symptoms: [
+            "Anxiety and racing thoughts",
+            "Shallow, rapid breathing patterns",
+            "Low energy or mental fatigue",
+            "Difficulty concentrating under stress",
+          ],
+          precaution:
+            "Advanced or forceful breath-retention techniques should be learned under a qualified teacher, especially for people with respiratory or cardiac…",
+          duration: "10–20 min",
+          contact: "None",
+          bestFor: "Anxiety and racing thoughts",
+        },
+        {
+          id: "dhyana",
+          name: "Dhyana (Meditation)",
+          category: "Mental",
+          origin:
+            "India; one of the eight limbs of classical yoga (Ashtanga Yoga) as outlined by Patanjali, with roots going back millennia in Indian spiritual tradition.",
+          tagline: "Dhyana refers to the state and practice of sustained, focused meditation — a step beyond…",
+          body: "Dhyana refers to the state and practice of sustained, focused meditation — a step beyond concentration (Dharana) where the mind rests in an unbroken, effortless flow of attention. In daily practice, it typically involves sitting quietly and training attention on the breath, a mantra, or simple awareness itself.",
+          symptoms: ["Racing or intrusive thoughts", "Chronic anxiety", "Poor focus and mental scattering", "Emotional reactivity"],
+          precaution:
+            "Some people with certain trauma histories or acute mental health conditions may find prolonged silent meditation destabilizing and should seek…",
+          duration: "10–30 min",
+          contact: "None",
+          bestFor: "Racing or intrusive thoughts",
+        },
+        {
+          id: "trataka",
+          name: "Trataka (Candle Gazing Meditation)",
+          category: "Mental",
+          origin:
+            "India; one of the six classical shatkarmas (purification practices) in Hatha Yoga, traditionally used to prepare the mind for deeper meditation.",
+          tagline: "Trataka is a concentration practice involving steady, unblinking gazing at a fixed point —…",
+          body: "Trataka is a concentration practice involving steady, unblinking gazing at a fixed point — traditionally a candle flame — followed by closing the eyes and visualizing the afterimage. It's used both as an eye-strengthening exercise and as a powerful tool for building single-pointed mental focus.",
+          symptoms: ["Poor concentration and a wandering mind", "Mild eye strain from screen use", "General mental restlessness"],
+          precaution: "Avoid if you have certain eye conditions like glaucoma, cataracts, or retinal issues without medical clearance",
+          duration: "10–15 min",
+          contact: "None",
+          bestFor: "Poor concentration and a wandering mind",
+        },
+        {
+          id: "mantra-japa",
+          name: "Mantra Japa (Chanting)",
+          category: "Mental",
+          origin: "India; an ancient Vedic and yogic spiritual practice, central to many meditative and devotional traditions.",
+          tagline: "Mantra Japa is the repeated recitation — aloud, whispered, or silently — of a specific sound, word,…",
+          body: "Mantra Japa is the repeated recitation — aloud, whispered, or silently — of a specific sound, word, or phrase (mantra), often counted using a string of 108 beads (mala). It is used both as a devotional practice and as a secular tool for calming and focusing the mind.",
+          symptoms: [
+            "Mental agitation and racing thoughts",
+            "Repetitive negative thought patterns",
+            "Difficulty settling into meditation through silence alone",
+          ],
+          precaution: "No physical risk is generally associated with mantra practice; it's accessible to nearly everyone",
+          duration: "10–20 min",
+          contact: "None",
+          bestFor: "Mental agitation and racing thoughts",
+        },
+        {
+          id: "yoga-nidra",
+          name: "Yoga Nidra",
+          category: "Mental",
+          origin:
+            "India; a modern systematization (mid-20th century) of ancient tantric relaxation and meditative practices, sometimes called 'yogic sleep.'",
+          tagline: "Yoga Nidra is a guided, structured relaxation practice done lying down, moving awareness…",
+          body: "Yoga Nidra is a guided, structured relaxation practice done lying down, moving awareness systematically through the body and breath while maintaining a thin thread of consciousness between waking and sleep. It is widely used for deep rest, stress reduction, and is increasingly referenced in trauma-informed and…",
+          symptoms: [
+            "Insomnia and disrupted sleep",
+            "Chronic stress and mental exhaustion",
+            "Difficulty relaxing the body even when resting",
+            "Racing thoughts at bedtime",
+          ],
+          precaution:
+            "People with a history of trauma may find certain body-scan elements activating and should consider a trauma-informed teacher if this arises",
+          duration: "20–45 min",
+          contact: "None",
+          bestFor: "Insomnia and disrupted sleep",
+        },
+        {
+          id: "kundalini-yoga",
+          name: "Kundalini Yoga",
+          category: "Mental",
+          origin:
+            "India; rooted in tantric tradition, popularized in its modern teaching form in the West by Yogi Bhajan in the late 1960s, and widely taught in India as well.",
+          tagline: "Kundalini Yoga combines dynamic postures, specific breath patterns, chanting, and meditation, aimed…",
+          body: "Kundalini Yoga combines dynamic postures, specific breath patterns, chanting, and meditation, aimed at awakening what is described in yogic tradition as dormant energy coiled at the base of the spine and moving it upward through the body's energy centers (chakras). It is considered a more advanced and intense practice…",
+          symptoms: [
+            "Low energy and mental stagnation",
+            "A sense of being emotionally or spiritually 'stuck'",
+            "Reduced mental sharpness and vitality",
+          ],
+          precaution: "Best learned initially from an experienced, qualified Kundalini teacher given its intensity",
+          duration: "60–90 min",
+          contact: "None",
+          bestFor: "Low energy and mental stagnation",
+        },
+        {
+          id: "mudra-therapy",
+          name: "Mudra Therapy (Hand Gestures)",
+          category: "Mental",
+          origin:
+            "India; an ancient practice referenced in yogic, tantric, and classical Indian dance traditions, used to direct and seal subtle energy.",
+          tagline: "Mudras are specific hand and finger positions believed, in yogic tradition, to influence the flow…",
+          body: "Mudras are specific hand and finger positions believed, in yogic tradition, to influence the flow of subtle energy (prana) within the body, each associated with different mental, emotional, or physical effects. They are simple to perform and often used alongside meditation, pranayama, or yoga practice.",
+          symptoms: ["Mental restlessness", "Low focus during meditation", "A sense of general energetic imbalance"],
+          precaution: "Generally very low-risk given the gentle, static nature of the positions",
+          duration: "10–30 min",
+          contact: "None",
+          bestFor: "Mental restlessness",
+        },
+        {
+          id: "hypnotherapy",
+          name: "Hypnotherapy",
+          category: "Mental",
+          origin:
+            "Modern clinical hypnotherapy developed in the 19th and 20th centuries in Europe and the US; a growing complementary practice in Indian metro cities alongside conventional counseling.",
+          tagline: "Hypnotherapy uses a guided process of deep relaxation and focused attention to access a more…",
+          body: "Hypnotherapy uses a guided process of deep relaxation and focused attention to access a more receptive subconscious state, in which a trained therapist offers targeted suggestions aimed at supporting behavior change, reducing anxiety, or helping process specific fears or habits.",
+          symptoms: [
+            "Specific phobias",
+            "Habitual behaviors and addictive patterns (e.g., smoking)",
+            "Generalized anxiety",
+            "Certain sleep difficulties",
+          ],
+          precaution:
+            "Seek a qualified, appropriately trained hypnotherapist, ideally one working alongside or in coordination with mental health professionals for complex…",
+          duration: "45–60 min",
+          contact: "None",
+          bestFor: "Specific phobias",
+        },
+        {
+          id: "access-bars",
+          name: "Access Bars",
+          category: "Mental",
+          origin:
+            "Developed in the United States in the 1990s as part of Access Consciousness; offered in wellness studios across major Indian cities.",
+          tagline: "Access Bars is a light-touch technique involving gentle touching of 32 specific points on the head,…",
+          body: "Access Bars is a light-touch technique involving gentle touching of 32 specific points on the head, each said to correspond to a different area of life (money, creativity, control, and so on). The practice is described by proponents as clearing mental clutter and stored limiting thoughts stored at each point.",
+          symptoms: ["Mental clutter and overthinking", "General stress", "A sense of being stuck in repetitive limiting thought patterns"],
+          precaution: "A very low-risk, gentle, non-invasive technique given the light touch involved",
+          duration: "60–90 min",
+          contact: "None",
+          bestFor: "Mental clutter and overthinking",
+        },
+        {
+          id: "sound-therapy-singing-bowl-healing",
+          name: "Sound Therapy / Singing Bowl Healing",
+          category: "Mental",
+          origin:
+            "Metal and crystal singing bowls have roots in Himalayan and Tibetan traditions; sound healing more broadly draws on practices from multiple cultures and is now widely offered in Indian wellness centers and yoga studios.",
+          tagline: "Sound therapy uses the resonant tones of singing bowls, gongs, tuning forks, or chimes — played…",
+          body: "Sound therapy uses the resonant tones of singing bowls, gongs, tuning forks, or chimes — played around or on the body — to induce deep relaxation. Sessions, often called 'sound baths,' immerse the listener in layered vibrational tones over an extended period.",
+          symptoms: [
+            "Mental fatigue",
+            "Insomnia and difficulty relaxing",
+            "Racing or intrusive thoughts",
+            "General stress and overstimulation",
+          ],
+          precaution: "Generally very low-risk and passive; suitable for most people",
+          duration: "45–75 min",
+          contact: "None",
+          bestFor: "Mental fatigue",
+        },
+        {
+          id: "nada-yoga",
+          name: "Nada Yoga (Sound/Vibration Yoga)",
+          category: "Mental",
+          origin:
+            "India; an ancient yogic and tantric practice treating sound and vibration as a direct path to inner awareness, referenced in classical texts.",
+          tagline: "Nada Yoga ('yoga of sound') is a meditative practice using internal and external sound — chanting,…",
+          body: "Nada Yoga ('yoga of sound') is a meditative practice using internal and external sound — chanting, listening to specific tones, or eventually attending to subtle internal sounds — as the primary focus for building awareness and inner harmony, distinct from sound therapy's passive listening approach in that it's…",
+          symptoms: [
+            "Mental disconnection or a sense of being 'scattered'",
+            "Low self-awareness",
+            "Difficulty settling into stillness through visual or breath-based meditation alone",
+          ],
+          precaution: "Generally low physical risk; suitable for most people interested in meditative practice",
+          duration: "20–30 min",
+          contact: "None",
+          bestFor: "Mental disconnection or a sense of…",
+        },
+        {
+          id: "upvas",
+          name: "Upvas (Therapeutic Fasting)",
+          category: "Mental",
+          origin:
+            "India; a practice with deep roots in both Ayurvedic medicine and religious/spiritual observance across Hindu, Jain, and other Indian traditions.",
+          tagline: "Upvas refers to structured, intentional fasting — ranging from skipping specific meals to extended…",
+          body: "Upvas refers to structured, intentional fasting — ranging from skipping specific meals to extended water-only or fruit-only fasts — practiced both for physical detoxification and for the mental clarity and lightness practitioners associate with digestive rest.",
+          symptoms: [
+            "Mental fog linked to heavy digestion",
+            "Digestive overload from rich or excessive food intake",
+            "A sense of sluggishness affecting mental sharpness",
+          ],
+          precaution:
+            "People with diabetes, low blood pressure, eating disorders, pregnancy, or other significant health conditions should consult a doctor before fasting,…",
+          duration: "Ranges from a single day (week",
+          contact: "None",
+          bestFor: "Mental fog linked to heavy digestion",
+        },
+        {
+          id: "vastu-shastra-healing",
+          name: "Vastu Shastra Healing",
+          category: "Mental",
+          origin:
+            "India; an ancient architectural and design tradition described in classical Sanskrit texts, closely related conceptually to Chinese Feng Shui.",
+          tagline: "Vastu Shastra is a traditional system of design principles for homes and workspaces, based on the…",
+          body: "Vastu Shastra is a traditional system of design principles for homes and workspaces, based on the idea that the layout, orientation, and arrangement of a living space affects the flow of natural energies and, in turn, the occupants' health, prosperity, and mental state.",
+          symptoms: [
+            "Chronic stress or restlessness linked to one's living or work environment",
+            "A vague sense of disorder or discomfort at home",
+            "Reported sleep disturbances associated with room layout or bed placement",
+          ],
+          precaution:
+            "Treat major structural recommendations with practical caution and get a second opinion/professional engineering input before significant renovation",
+          duration: "1–2 hr",
+          contact: "None",
+          bestFor: "Chronic stress or restlessness linked…",
+        },
+        {
+          id: "chakra-balancing",
+          name: "Chakra Balancing",
+          category: "Emotional",
+          origin:
+            "India; rooted in ancient tantric and yogic texts describing seven primary energy centers (chakras) running along the spine.",
+          tagline: "Chakra balancing works with the concept of seven main energy centers in the body — from the base of…",
+          body: "Chakra balancing works with the concept of seven main energy centers in the body — from the base of the spine (Root chakra) to the crown of the head (Crown chakra) — each associated with specific physical, emotional, and psychological themes. Balancing techniques (meditation, sound, color, movement, or touch) aim to…",
+          symptoms: [
+            "Emotional blockages or a sense of being 'stuck'",
+            "Low vitality or motivation",
+            "Confusion about purpose or direction",
+            "Recurring emotional patterns tied to specific life themes (security, relationships, self-expression)",
+          ],
+          precaution: "A gentle, low-risk practice suitable for most people as a complementary wellness tool",
+          duration: "45–60 min",
+          contact: "None",
+          bestFor: "Emotional blockages or a sense of being…",
+        },
+        {
+          id: "reiki",
+          name: "Reiki",
+          category: "Emotional",
+          origin:
+            "Japan, developed in the early 20th century by Mikao Usui; now one of the most widely offered energy-healing therapies in Indian wellness centers.",
+          tagline: "Reiki is a form of energy healing in which a practitioner places their hands lightly on or just…",
+          body: "Reiki is a form of energy healing in which a practitioner places their hands lightly on or just above the recipient's body in a series of positions, intending to channel what is described as 'universal life energy' to support relaxation and the body's natural healing processes.",
+          symptoms: ["General stress and emotional imbalance", "Fatigue", "A sense of low energy or emotional heaviness"],
+          precaution: "A very low-risk, non-invasive, gentle practice suitable for most people including alongside medical treatment",
+          duration: "45–60 min",
+          contact: "None",
+          bestFor: "General stress and emotional imbalance",
+        },
+        {
+          id: "pranic-healing",
+          name: "Pranic Healing",
+          category: "Emotional",
+          origin:
+            "Developed and systematized by Grand Master Choa Kok Sui (Philippines, 20th century), drawing on ancient concepts of prana found in Indian and other Asian traditions; widely practiced across India today.",
+          tagline: "Pranic Healing is a no-touch energy-healing system in which a practitioner uses hand movements a…",
+          body: "Pranic Healing is a no-touch energy-healing system in which a practitioner uses hand movements a short distance from the body to 'scan,' 'cleanse,' and 'energize' the recipient's bioenergetic field (aura), based on the belief that physical and emotional ailments are preceded by disturbances in this energy field.",
+          symptoms: [
+            "Emotional blocks and heaviness",
+            "General fatigue",
+            "Minor, non-specific physical discomforts alongside emotional strain",
+          ],
+          precaution: "A gentle, non-invasive, no-touch technique with minimal physical risk",
+          duration: "30–45 min",
+          contact: "None",
+          bestFor: "Emotional blocks and heaviness",
+        },
+        {
+          id: "past-life-regression-therapy",
+          name: "Past Life Regression Therapy",
+          category: "Emotional",
+          origin:
+            "Developed within Western hypnotherapy circles in the mid-20th century, drawing on reincarnation concepts present in Indian philosophical traditions; increasingly offered in urban Indian therapy circles.",
+          tagline: "Past Life Regression (PLR) uses hypnotic relaxation techniques to guide a person to recall — or, as…",
+          body: "Past Life Regression (PLR) uses hypnotic relaxation techniques to guide a person to recall — or, as practitioners describe it, 'access memories of' — previous lifetimes, with the goal of identifying the origin of a present-day unexplained fear, phobia, or recurring emotional pattern and processing it.",
+          symptoms: [
+            "Unexplained or seemingly irrational fears",
+            "Recurring emotional patterns without a clear present-life origin",
+            "Specific phobias resistant to other approaches",
+          ],
+          precaution:
+            "This is not scientifically validated as involving actual memories of previous lifetimes — content that emerges is best understood as originating from…",
+          duration: "60–90 min",
+          contact: "None",
+          bestFor: "Unexplained or seemingly irrational…",
+        },
+        {
+          id: "crystal-healing",
+          name: "Crystal Healing",
+          category: "Emotional",
+          origin:
+            "Practices attributing healing properties to stones and crystals appear across many ancient cultures; the modern crystal-healing wellness movement gained popularity from the mid-20th century onward and is widely available in India today.",
+          tagline: "Crystal healing involves placing, wearing, or meditating with specific crystals and gemstones…",
+          body: "Crystal healing involves placing, wearing, or meditating with specific crystals and gemstones believed to hold particular vibrational or energetic properties corresponding to different emotional and physical needs — for example, rose quartz for emotional soothing or amethyst for calm.",
+          symptoms: [
+            "Emotional imbalance",
+            "Low energy or motivation",
+            "A general desire for mood support during meditation or daily life",
+          ],
+          precaution:
+            "A very low physical-risk practice; the main consideration is treating it as a complementary comfort ritual rather than a medical treatment",
+          duration: "30–60 min",
+          contact: "None",
+          bestFor: "Emotional imbalance",
+        },
+        {
+          id: "emotional-freedom-technique",
+          name: "Emotional Freedom Technique (EFT / Tapping)",
+          category: "Emotional",
+          origin:
+            "Developed in the United States in the 1990s by Gary Craig, building on earlier 'Thought Field Therapy'; gaining growing popularity in India as a self-administered stress tool.",
+          tagline: "EFT, commonly called 'tapping,' combines elements of exposure-based talk therapy with physically…",
+          body: "EFT, commonly called 'tapping,' combines elements of exposure-based talk therapy with physically tapping on specific acupressure-style points on the face and body while verbally acknowledging a specific emotional issue, aiming to reduce the intensity of the associated emotional charge.",
+          symptoms: [
+            "Anxiety",
+            "Acute stress reactions",
+            "Emotional triggers linked to specific memories or situations",
+            "Cravings and habitual reactive patterns",
+          ],
+          precaution: "Generally very low physical risk since tapping is light and self-administered",
+          duration: "3–5 min",
+          contact: "None",
+          bestFor: "Anxiety",
+        },
+        {
+          id: "aura-cleansing",
+          name: "Aura Cleansing",
+          category: "Emotional",
+          origin:
+            "The concept of an 'aura' — an energy field surrounding the body — appears across several spiritual traditions; aura cleansing as a wellness practice is widely offered in Indian energy-healing and spiritual wellness centers.",
+          tagline: "Aura cleansing refers to a range of techniques — smudging with herbs, sound, visualization, or…",
+          body: "Aura cleansing refers to a range of techniques — smudging with herbs, sound, visualization, or hands-on energy work — aimed at clearing what practitioners describe as accumulated negative or 'heavy' energy from the subtle field said to surround the body, often used after stressful events or emotionally difficult…",
+          symptoms: [
+            "A vague feeling of being emotionally 'heavy' or weighed down",
+            "Residual emotional discomfort after a stressful event or interaction",
+            "A general sense of low mood without a clear specific cause",
+          ],
+          precaution:
+            "If smudging with burning herbs, ensure good ventilation and be mindful of smoke sensitivity, asthma, or respiratory conditions",
+          duration: "5–10 min",
+          contact: "None",
+          bestFor: "A vague feeling of being emotionally…",
+        },
+        {
+          id: "chromotherapy",
+          name: "Chromotherapy (Color Therapy)",
+          category: "Emotional",
+          origin:
+            "Color-based healing concepts appear in ancient Egyptian, Chinese, and Indian traditions; modern chromotherapy was systematized in the late 19th and 20th centuries and is available in some Indian wellness and spa settings.",
+          tagline: "Chromotherapy uses exposure to specific colors — through colored light, colored glass,…",
+          body: "Chromotherapy uses exposure to specific colors — through colored light, colored glass, visualization, or even color-coordinated environments and clothing — based on the idea that different colors correspond to and can influence different emotional and physiological states.",
+          symptoms: ["Low mood", "Emotional flatness or lack of vitality", "General emotional/psychological low points"],
+          precaution:
+            "Generally very low-risk when using standard ambient colored light; strong flashing/strobing colored lights should be avoided by anyone with…",
+          duration: "30–45 min",
+          contact: "None",
+          bestFor: "Low mood",
+        },
+        {
+          id: "aromatherapy",
+          name: "Aromatherapy (Sugandh Chikitsa)",
+          category: "Emotional",
+          origin:
+            "Practices using aromatic plant extracts for wellbeing exist across many ancient cultures, including India's own tradition of scent-based rituals; modern aromatherapy was formalized in early-20th-century France.",
+          tagline: "Aromatherapy uses essential oils extracted from plants — such as lavender, sandalwood, and jasmine,…",
+          body: "Aromatherapy uses essential oils extracted from plants — such as lavender, sandalwood, and jasmine, all traditionally significant in Indian ritual and wellness practice — through inhalation, diffusion, or diluted topical application, to support relaxation and emotional wellbeing.",
+          symptoms: ["Stress and tension", "Low mood or emotional fatigue", "Sleep difficulties", "Mild anxiety"],
+          precaution:
+            "Essential oils must be properly diluted before topical application to avoid skin irritation — never apply undiluted oil directly to skin",
+          duration: "A few minutes for diffuser/inh",
+          contact: "None",
+          bestFor: "Stress and tension",
+        },
+        {
+          id: "shirodhara",
+          name: "Shirodhara",
+          category: "Emotional",
+          origin:
+            "India; a classical Ayurvedic therapy described in traditional texts, widely offered at Ayurvedic centers and spas across the country.",
+          tagline: "Shirodhara involves a continuous, gentle stream of warm herbal oil poured slowly over the forehead…",
+          body: "Shirodhara involves a continuous, gentle stream of warm herbal oil poured slowly over the forehead (specifically the 'third eye' area between the eyebrows) for an extended period. It is one of the most sought-after Ayurvedic treatments for its deeply calming effect on the nervous system.",
+          symptoms: [
+            "Anxiety and emotional overwhelm",
+            "Migraines and tension headaches",
+            "Insomnia",
+            "Mental exhaustion from chronic stress",
+          ],
+          precaution: "Not recommended during active migraine attacks, ear infections, or immediately after head injury",
+          duration: "30–45 min",
+          contact: "None",
+          bestFor: "Anxiety and emotional overwhelm",
+        },
+        {
+          id: "ratna-chikitsa",
+          name: "Ratna Chikitsa (Gemstone Therapy)",
+          category: "Emotional",
+          origin:
+            "India; rooted in classical Vedic astrology (Jyotish), where specific gemstones are prescribed based on an individual's astrological chart.",
+          tagline: "Ratna Chikitsa is the practice of wearing specific gemstones — chosen based on a person's…",
+          body: "Ratna Chikitsa is the practice of wearing specific gemstones — chosen based on a person's astrological birth chart — believed to strengthen beneficial planetary influences or offset challenging ones, with effects described in terms of both emotional wellbeing and broader life circumstances.",
+          symptoms: [
+            "Low confidence or a sense of being 'stuck' in certain life areas",
+            "Emotional patterns practitioners link to specific planetary influences (as per Vedic astrology)",
+            "A desire for symbolic or ritual support during a difficult period",
+          ],
+          precaution:
+            "Purchase gemstones from reputable, transparent sources, as the market for astrological gemstones includes significant risk of misrepresented or…",
+          duration: "30–60 min",
+          contact: "None",
+          bestFor: "Low confidence or a sense of being…",
+        },
+        {
+          id: "havanyagna",
+          name: "Havan/Yagna (Fire Ritual Healing)",
+          category: "Emotional",
+          origin:
+            "India; an ancient Vedic ritual practice, among the oldest recorded spiritual ceremonies in Indian tradition, still widely performed today for personal, family, and community occasions.",
+          tagline: "Havan (or Yagna) is a fire ritual in which specific herbs, wood, and ghee are offered into a…",
+          body: "Havan (or Yagna) is a fire ritual in which specific herbs, wood, and ghee are offered into a consecrated fire while Vedic mantras are chanted, traditionally performed for purification, blessing, and to mark significant life events, believed to uplift the emotional and energetic quality of both the participants and the…",
+          symptoms: [
+            "Emotional heaviness or a sense of stagnant negativity",
+            "A desire for closure or a fresh start after a difficult period",
+            "Perceived negative energy in a home or space following stressful events",
+          ],
+          precaution: "Ensure adequate ventilation, especially for participants with asthma or smoke sensitivity",
+          duration: "45–90 min",
+          contact: "None",
+          bestFor: "Emotional heaviness or a sense of…",
+        },
+        {
+          id: "music-therapy",
+          name: "Music Therapy",
+          category: "Emotional",
+          origin:
+            "Practiced informally across cultures for millennia; formalized as a clinical discipline in the 20th century in the West, and increasingly used in Indian hospitals, rehabilitation, and child-development settings.",
+          tagline: "Music therapy is a structured, evidence-informed practice in which a trained therapist uses musical…",
+          body: "Music therapy is a structured, evidence-informed practice in which a trained therapist uses musical engagement — listening, singing, playing instruments, or songwriting — tailored to specific therapeutic goals, ranging from emotional regulation to rehabilitation and developmental support.",
+          symptoms: [
+            "Anxiety",
+            "Low mood",
+            "Emotional dysregulation",
+            "Communication or developmental challenges (in child-focused settings)",
+          ],
+          precaution:
+            "Choose a qualified, trained music therapist, particularly for clinical goals like developmental or rehabilitation support",
+          duration: "30–60 min",
+          contact: "None",
+          bestFor: "Anxiety",
+        },
+      ];
+
+      function buzz(ms) {
+        if ("vibrate" in navigator) {
+          try {
+            navigator.vibrate(ms);
+          } catch (err) {
+            /* vibration unsupported/blocked — silently skip */
+          }
+        }
+      }
+
+      (function buildTechList() {
+        const track = document.getElementById("techTrack");
+        TECHNIQUES.forEach((t) => {
+          const item = document.createElement("div");
+          item.className = "tech-item";
+          item.tabIndex = 0;
+          item.setAttribute("role", "button");
+          item.setAttribute("aria-label", "Open method: " + t.name);
+          item.innerHTML = `
+      <h3>${t.name}</h3>
+      <div class="tech-sub">${t.category} · ${t.duration} · ${t.contact} contact</div>
+      <div class="tech-tagline">${t.tagline}</div>
+    `;
+          item.addEventListener("click", () => {
+            buzz(14);
+            openTechnique(t.id);
+          });
+          item.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              buzz(14);
+              openTechnique(t.id);
+            }
+          });
+          track.appendChild(item);
+        });
+        initRotaryWheel(track);
+      })();
+
+      /* readings now sit in a horizontal row — no rotary drum needed */
+
+      /* ============================================================
+   ROTARY WHEEL — turns the internal scroll into a tilting drum
+   of items around the vertical center, with a small haptic tick
+   each time a new item settles into the center.
+   ============================================================ */
+      function initRotaryWheel(track, itemSelector) {
+        itemSelector = itemSelector || ".tech-item";
+        const items = Array.from(track.querySelectorAll(itemSelector));
+        let activeIndex = -1;
+
+        /* The tilting-drum effect depends on a tall, fixed-height column. Below the
+     desktop breakpoint the list scrolls with the page, so the wheel is turned
+     off and every inline style it wrote is cleared. */
+        const stageMQ = window.matchMedia("(min-width:1081px)");
+        const enabled = () => stageMQ.matches;
+
+        function reset() {
+          track.style.paddingTop = "";
+          track.style.paddingBottom = "";
+          items.forEach((item) => {
+            item.style.transform = "";
+            item.style.opacity = "";
+            item.classList.remove("active");
+          });
+          activeIndex = -1;
+        }
+
+        function setPadding() {
+          if (!enabled()) return;
+          const h = track.clientHeight;
+          track.style.paddingTop = h * 0.4 + "px";
+          track.style.paddingBottom = h * 0.4 + "px";
+        }
+
+        function update() {
+          if (!enabled()) return;
+          const trackRect = track.getBoundingClientRect();
+          const centerY = trackRect.top + trackRect.height / 2;
+          const half = trackRect.height / 2 || 1;
+          let closestIdx = 0,
+            closestDist = Infinity;
+
+          items.forEach((item, i) => {
+            const r = item.getBoundingClientRect();
+            const itemCenter = r.top + r.height / 2;
+            const dist = itemCenter - centerY;
+            const norm = Math.max(-1, Math.min(1, dist / half));
+            const abs = Math.abs(norm);
+            const scale = 1 - abs * 0.4;
+            const opacity = 1 - abs * 0.75;
+            const rotateX = norm * -26;
+            const translateZ = -abs * 50;
+            item.style.transform = `rotateX(${rotateX}deg) translateZ(${translateZ}px) scale(${scale})`;
+            item.style.opacity = Math.max(0.12, opacity).toFixed(2);
+            const d = Math.abs(dist);
+            if (d < closestDist) {
+              closestDist = d;
+              closestIdx = i;
+            }
+          });
+
+          items.forEach((item, i) => item.classList.toggle("active", i === closestIdx));
+          if (closestIdx !== activeIndex) {
+            if (activeIndex !== -1) buzz(8); // tick only after the first settle, not on page load
+            activeIndex = closestIdx;
+          }
+        }
+
+        let ticking = false;
+        track.addEventListener(
+          "scroll",
+          () => {
+            if (!ticking) {
+              requestAnimationFrame(() => {
+                update();
+                ticking = false;
+              });
+              ticking = true;
+            }
+          },
+          { passive: true }
+        );
+
+        let resizeTimer;
+        window.addEventListener("resize", () => {
+          clearTimeout(resizeTimer);
+          resizeTimer = setTimeout(() => {
+            sync();
+          }, 120);
+        });
+
+        function sync() {
+          if (enabled()) {
+            setPadding();
+            update();
+          } else {
+            reset();
+          }
+        }
+
+        /* re-sync the moment the breakpoint itself flips (rotation, window drag) */
+        if (stageMQ.addEventListener) stageMQ.addEventListener("change", sync);
+        else if (stageMQ.addListener) stageMQ.addListener(sync);
+
+        sync();
+        requestAnimationFrame(() => {
+          if (enabled()) update();
+        });
+      }
+
+      function openTechnique(id) {
+        const t = TECHNIQUES.find((x) => x.id === id);
+        if (!t) return;
+        document.getElementById("techEyebrow").textContent = t.category + " Healing · Method";
+        document.getElementById("techTitle").textContent = t.name;
+        document.getElementById("techOrigin").textContent = "Origin — " + t.origin;
+        document.getElementById("techBody").textContent = t.body;
+        const symList = document.getElementById("techSymptoms");
+        symList.innerHTML = (t.symptoms || []).map((s) => `<li>${s}</li>`).join("");
+        document.getElementById("techDuration").textContent = t.duration;
+        document.getElementById("techContact").textContent = t.contact;
+        document.getElementById("techBestFor").textContent = t.bestFor;
+        const precEl = document.getElementById("techPrecaution");
+        precEl.textContent = t.precaution ? "◈ " + t.precaution : "";
+        precEl.style.display = t.precaution ? "block" : "none";
+        openModal("techniqueModal");
+      }
+
+      /* ============================================================
+   MODAL HELPERS
+   ============================================================ */
+      function openModal(id) {
+        document.getElementById(id).classList.add("open");
+      }
+      function closeModal(id) {
+        document.getElementById(id).classList.remove("open");
+      }
+      document.getElementById("techniqueModalClose").addEventListener("click", () => closeModal("techniqueModal"));
+      document.getElementById("encountersModalClose").addEventListener("click", () => closeModal("encountersModal"));
+      document.querySelectorAll(".modal-overlay").forEach((overlay) => {
+        overlay.addEventListener("click", (e) => {
+          if (e.target === overlay) overlay.classList.remove("open");
+        });
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          document.querySelectorAll(".modal-overlay.open").forEach((m) => m.classList.remove("open"));
+        }
+      });
+
+      const encountersBanner = document.getElementById("encountersBanner");
+      encountersBanner.addEventListener("click", () => openModal("encountersModal"));
+      encountersBanner.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          openModal("encountersModal");
+        }
+      });
+
+      /* ============================================================
+   AVATAR CONVERSATION — STT + TTS + PERSISTENCE
+   ============================================================ */
+      const bubble = document.getElementById("speechBubble");
+      const micBtn = document.getElementById("micBtn");
+      const beginBtn = document.getElementById("beginBtn");
+      const textForm = document.getElementById("textFallbackForm");
+      const textInput = document.getElementById("textFallbackInput");
+      const sttNote = document.getElementById("sttNote");
+
+      const questions = [
+        () => "Hello, traveler. I'm so glad you're here. Before we begin your reading, what's your name?",
+        (d) => `It's wonderful to meet you, ${d.name}. What is your date of birth?`,
+        (d) => `Thank you, ${d.name}. What time were you born? An approximate hour is enough.`,
+        (d) => `And where were you born, ${d.name}? A city is enough.`,
+        (d) => `One more detail, ${d.name} — how do you identify? Male, female, or another way you'd describe it.`,
+        (d) => `Now tell me, ${d.name} — what brings you here today? What kind of guidance or healing are you seeking?`,
+        (d) => `Is there anything more specific weighing on you, ${d.name}, that you'd like this reading to focus on?`,
+      ];
+      const fields = ["name", "dob", "time", "place", "gender", "concern1", "concern2"];
+
+      /* Free-form first answers ("hi, my name is Shivam", "I'm Shivam")
+   need the actual name pulled out so every later question can
+   address the person by it. */
+      function capitalizeWords(s) {
+        return s
+          .split(/\s+/)
+          .filter(Boolean)
+          .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+          .join(" ");
+      }
+      function extractName(raw) {
+        let text = raw.trim();
+        const patterns = [
+          /\bmy name(?:'s| is)\s+([a-zA-Z][a-zA-Z '-]*)/i,
+          /\bi am\s+([a-zA-Z][a-zA-Z '-]*)/i,
+          /\bi'm\s+([a-zA-Z][a-zA-Z '-]*)/i,
+          /\bthis is\s+([a-zA-Z][a-zA-Z '-]*)/i,
+          /\bcall me\s+([a-zA-Z][a-zA-Z '-]*)/i,
+        ];
+        for (const p of patterns) {
+          const m = text.match(p);
+          if (m && m[1]) {
+            const name = m[1]
+              .trim()
+              .split(/[.,!?]/)[0]
+              .trim()
+              .split(/\s+/)
+              .slice(0, 2)
+              .join(" ");
+            return capitalizeWords(name);
+          }
+        }
+        // No pattern matched — strip a leading greeting and treat the rest as the name itself
+        text = text.replace(/^(hi|hello|hey|hiya|greetings)[,!.\s]*/i, "").trim();
+        text = text
+          .split(/[.,!?]/)[0]
+          .trim()
+          .split(/\s+/)
+          .slice(0, 2)
+          .join(" ");
+        return capitalizeWords(text) || "friend";
+      }
+
+      /* ---- NLP-backed name extraction ----
+   The regex parser above catches common phrasing but nothing
+   unusual. This uses Compromise.js — a free, open-source,
+   client-side NLP library (part-of-speech tagging + named-entity
+   recognition) loaded from a free CDN — to actually understand
+   the sentence instead of pattern-matching it. No API key, no
+   server, no cost, and it keeps working offline once the script
+   has loaded once. If the CDN hasn't loaded yet (e.g. offline on
+   first visit), this returns null and the caller falls back to
+   the regex parser, so the conversation never breaks either way. */
+      function extractNameNLP(raw) {
+        if (typeof nlp === "undefined") return null; // library not loaded — fall back to regex
+        try {
+          const people = nlp(raw).people().out("array");
+          if (people && people.length) {
+            const name = people[0].trim().split(/\s+/).slice(0, 2).join(" ");
+            return capitalizeWords(name);
+          }
+        } catch (err) {
+          /* fall through to regex */
+        }
+        return null;
+      }
+      let captured = {};
+      let stepIndex = -1;
+      let conversationDone = false;
+
+      /* ---- TTS: wait for the voice list (often empty on first call),
+   prefer a natural English voice, and never let a synthesis
+   error take down the rest of the flow. ---- */
+      let cachedVoices = [];
+      function loadVoices() {
+        if (!("speechSynthesis" in window)) return;
+        cachedVoices = window.speechSynthesis.getVoices();
+      }
+      if ("speechSynthesis" in window) {
+        loadVoices();
+        window.speechSynthesis.onvoiceschanged = loadVoices;
+      }
+      function pickVoice() {
+        if (!cachedVoices.length) return null;
+        return (
+          cachedVoices.find((v) => v.lang === "en-US" && /Google|Natural|Samantha|Aria/i.test(v.name)) ||
+          cachedVoices.find((v) => v.lang && v.lang.startsWith("en")) ||
+          cachedVoices[0]
+        );
+      }
+
+      function speak(text) {
+        bubble.textContent = text;
+        bubble.classList.add("visible");
+        if (!("speechSynthesis" in window)) return; // text bubble still shows without TTS
+        try {
+          window.speechSynthesis.cancel(); // never let utterances overlap/queue
+          const utter = new SpeechSynthesisUtterance(text);
+          utter.rate = 0.96;
+          utter.pitch = 1.0;
+          const voice = pickVoice();
+          if (voice) utter.voice = voice;
+          utter.onerror = () => {
+            /* synthesis failed — the text bubble is still the source of truth */
+          };
+          window.speechSynthesis.speak(utter);
+        } catch (err) {
+          /* TTS unavailable — text bubble still shows */
+        }
+      }
+
+      /* ---- persistence: save progress after every answer so a
+   refresh or closed tab doesn't lose the reading in progress ---- */
+      async function saveDraft() {
+        await storageSet(STORAGE_KEYS.draft, { captured, stepIndex, updatedAt: new Date().toISOString() });
+      }
+      async function completeReading() {
+        conversationDone = true;
+        await storageSet(STORAGE_KEYS.profile, { ...captured, completedAt: new Date().toISOString() });
+        await storageDelete(STORAGE_KEYS.draft);
+      }
+
+      function showCompletedState(d) {
+        speak(
+          `Thank you for trusting me with all of that, ${d.name}. Born ${d.dob}, ${d.time}, in ${d.place}. I'll hold what you've shared close as your chart is prepared. Your reading is ready.`
+        );
+        beginBtn.style.display = "none";
+        micBtn.style.display = "none";
+        textForm.style.display = "none";
+        sttNote.textContent = "◈ Reading captured";
+      }
+
+      function startConversation() {
+        beginBtn.style.display = "none";
+        textForm.style.display = "flex";
+        if (stepIndex < 0) stepIndex = 0;
+        speak(questions[stepIndex](captured));
+        setupSTT();
+      }
+
+      function handleUserAnswer(raw) {
+        const text = raw.trim();
+        if (!text || conversationDone) return;
+        const field = fields[stepIndex];
+        captured[field] = field === "name" ? extractNameNLP(text) || extractName(text) : text;
+        stepIndex++;
+        saveDraft();
+        if (stepIndex < questions.length) {
+          setTimeout(() => speak(questions[stepIndex](captured)), 500);
+        } else {
+          setTimeout(async () => {
+            await completeReading();
+            showCompletedState(captured);
+          }, 500);
+        }
+      }
+
+      textForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        if (!textInput.value.trim()) return;
+        handleUserAnswer(textInput.value);
+        textInput.value = "";
+      });
+
+      function setupSTT() {
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SR) {
+          sttNote.textContent = "Voice input isn\u2019t available in this browser — type your answer below.";
+          micBtn.style.display = "none";
+          return;
+        }
+        micBtn.style.display = "inline-block";
+        let recognition;
+        let listening = false;
+
+        function buildRecognition() {
+          const r = new SR();
+          r.lang = "en-US";
+          r.interimResults = false;
+          r.maxAlternatives = 1;
+          r.onresult = (e) => {
+            const transcript = e.results[0][0].transcript;
+            sttNote.textContent = "";
+            handleUserAnswer(transcript);
+          };
+          r.onerror = (e) => {
+            switch (e.error) {
+              case "not-allowed":
+              case "service-not-allowed":
+                sttNote.textContent = "Microphone permission denied — type your answer below.";
+                micBtn.style.display = "none";
+                break;
+              case "no-speech":
+                sttNote.textContent = "Didn\u2019t catch that — try again or type below.";
+                break;
+              case "audio-capture":
+                sttNote.textContent = "No microphone found — type your answer below.";
+                micBtn.style.display = "none";
+                break;
+              case "network":
+                sttNote.textContent = "Voice recognition network error — try again or type below.";
+                break;
+              case "aborted":
+                break; // user-initiated stop, no message needed
+              default:
+                sttNote.textContent = "Didn\u2019t catch that — try again or type below.";
+            }
+          };
+          r.onend = () => {
+            listening = false;
+            micBtn.classList.remove("listening");
+            micBtn.textContent = "🎙 Speak your answer";
+          };
+          return r;
+        }
+
+        micBtn.addEventListener("click", () => {
+          if (conversationDone) return;
+          if (listening) {
+            recognition.stop();
+            return;
+          }
+          try {
+            // Recognition instances can't always be restarted after certain errors — build fresh each time.
+            recognition = buildRecognition();
+            recognition.start();
+            listening = true;
+            sttNote.textContent = "";
+            micBtn.classList.add("listening");
+            micBtn.textContent = "● Listening…";
+          } catch (err) {
+            sttNote.textContent = "Microphone unavailable — type your answer below.";
+          }
+        });
+      }
+
+      beginBtn.addEventListener("click", startConversation);
+
+      /* ---- restore state on load: resume an in-progress reading,
+   or show the completed reading, without needing the mic/TTS
+   to fire on its own (avoids autoplay restrictions). ---- */
+      (async function restoreConversationState() {
+        const profile = await storageGet(STORAGE_KEYS.profile);
+        if (profile) {
+          captured = profile;
+          conversationDone = true;
+          bubble.textContent = `Welcome back, ${profile.name}. Your reading from a previous visit is already captured — born ${profile.dob}, ${profile.time}, in ${profile.place}.`;
+          bubble.classList.add("visible");
+          beginBtn.style.display = "none";
+          micBtn.style.display = "none";
+          textForm.style.display = "none";
+          sttNote.textContent = "◈ Reading captured";
+          return;
+        }
+        const draft = await storageGet(STORAGE_KEYS.draft);
+        if (draft && typeof draft.stepIndex === "number" && draft.stepIndex >= 0) {
+          captured = draft.captured || {};
+          stepIndex = draft.stepIndex;
+          beginBtn.textContent = "Continue the reading";
+        }
+      })();
+
+      /* ============================================================
+   VOICE SAMPLE RECORDER (instrument card)
+   ============================================================ */
+      function blobToDataUrl(blob) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = reject;
+          reader.readAsDataURL(blob);
+        });
+      }
+
+      function makeRecorder({ btn, statusEl, previewEl, labelIdle = "● Record", labelStop = "■ Stop", storageKey = null, onSaved = null }) {
+        let mediaRecorder,
+          chunks = [],
+          stream;
+
+        function renderPreview(dataUrl) {
+          previewEl.innerHTML = `<audio controls src="${dataUrl}"></audio>`;
+        }
+
+        btn.addEventListener("click", async () => {
+          if (mediaRecorder && mediaRecorder.state === "recording") {
+            mediaRecorder.stop();
+            return;
+          }
+          try {
+            stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            chunks = [];
+            mediaRecorder = new MediaRecorder(stream);
+            mediaRecorder.ondataavailable = (e) => chunks.push(e.data);
+            mediaRecorder.onstop = async () => {
+              const blob = new Blob(chunks, { type: "audio/webm" });
+              stream.getTracks().forEach((t) => t.stop());
+              btn.classList.remove("recording");
+              btn.textContent = labelIdle;
+
+              try {
+                const dataUrl = await blobToDataUrl(blob);
+                renderPreview(dataUrl);
+                if (storageKey) {
+                  statusEl.textContent = "Saving…";
+                  const ok = await storageSet(storageKey, { dataUrl, mimeType: "audio/webm", recordedAt: new Date().toISOString() });
+                  statusEl.textContent = ok ? "Sample captured & saved" : "Sample captured (save failed — kept for this visit only)";
+                } else {
+                  statusEl.textContent = "Sample captured";
+                }
+                if (onSaved) onSaved(dataUrl);
+              } catch (err) {
+                // Fall back to a throwaway object URL if the sample couldn't be read for storage
+                const url = URL.createObjectURL(blob);
+                previewEl.innerHTML = `<audio controls src="${url}"></audio>`;
+                statusEl.textContent = "Sample captured (not saved)";
+              }
+            };
+            mediaRecorder.start();
+            btn.classList.add("recording");
+            btn.textContent = labelStop;
+            statusEl.textContent = "Recording…";
+          } catch (err) {
+            statusEl.textContent = "Microphone access unavailable in this browser.";
+          }
+        });
+
+        if (storageKey) {
+          storageGet(storageKey).then((saved) => {
+            if (saved && saved.dataUrl) {
+              renderPreview(saved.dataUrl);
+              statusEl.textContent = "Sample from a previous visit";
+            }
+          });
+        }
+      }
+      makeRecorder({
+        btn: document.getElementById("voiceRecordBtn"),
+        statusEl: document.getElementById("voiceStatus"),
+        previewEl: document.getElementById("voicePreview"),
+        storageKey: STORAGE_KEYS.voiceSample,
+      });
+      let encVoiceDataUrl = null;
+      makeRecorder({
+        btn: document.getElementById("encVoiceBtn"),
+        statusEl: document.getElementById("encVoiceStatus"),
+        previewEl: document.getElementById("encVoicePreview"),
+        labelIdle: "● Record instead",
+        labelStop: "■ Stop recording",
+        onSaved: (dataUrl) => {
+          encVoiceDataUrl = dataUrl;
+        },
+      });
+
+      /* ============================================================
+   PHOTO / PALM CAPTURE (camera + upload)
+   ============================================================ */
+      function setupImageCapture(kind) {
+        const previewEl = document.getElementById(kind + "Preview");
+        const camBtn = document.querySelector(`[data-camera-target="${kind}"]`);
+        const uploadInput = document.querySelector(`[data-upload-target="${kind}"]`);
+        const storageKey = kind === "photo" ? STORAGE_KEYS.photoSample : STORAGE_KEYS.palmSample;
+
+        async function saveAndShow(rawDataUrl) {
+          const compact = await compressImageDataUrl(rawDataUrl);
+          previewEl.innerHTML = `<img src="${compact}" alt="${kind} capture">`;
+          const ok = await storageSet(storageKey, { dataUrl: compact, capturedAt: new Date().toISOString() });
+          if (!ok) {
+            const note = document.createElement("span");
+            note.className = "instrument-status";
+            note.textContent = "Saved for this visit only (storage failed)";
+            previewEl.appendChild(note);
+          }
+        }
+
+        camBtn.addEventListener("click", async () => {
+          try {
+            const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+            previewEl.innerHTML = "";
+            const video = document.createElement("video");
+            video.srcObject = stream;
+            video.autoplay = true;
+            video.playsInline = true;
+            const snapBtn = document.createElement("button");
+            snapBtn.className = "instrument-btn";
+            snapBtn.style.marginTop = "0.5rem";
+            snapBtn.textContent = "Capture";
+            previewEl.appendChild(video);
+            previewEl.appendChild(snapBtn);
+
+            snapBtn.addEventListener("click", () => {
+              const canvas = document.createElement("canvas");
+              canvas.width = video.videoWidth;
+              canvas.height = video.videoHeight;
+              canvas.getContext("2d").drawImage(video, 0, 0);
+              const dataUrl = canvas.toDataURL("image/png");
+              stream.getTracks().forEach((t) => t.stop());
+              saveAndShow(dataUrl);
+            });
+          } catch (err) {
+            previewEl.innerHTML = `<span class="instrument-status">Camera unavailable — try "Upload."</span>`;
+          }
+        });
+
+        uploadInput.addEventListener("change", () => {
+          const file = uploadInput.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => saveAndShow(reader.result);
+          reader.readAsDataURL(file);
+        });
+
+        storageGet(storageKey).then((saved) => {
+          if (saved && saved.dataUrl) {
+            previewEl.innerHTML = `<img src="${saved.dataUrl}" alt="${kind} from a previous visit">`;
+          }
+        });
+      }
+      setupImageCapture("photo");
+      setupImageCapture("palm");
+
+      /* ============================================================
+   EXPERIENCE LOG FORM
+   One entry can cover several methods at once — people rarely try
+   these in isolation — so the picker is a multi-select chip list
+   built from the same TECHNIQUES data that drives the left column.
+   ============================================================ */
+      let fieldLog = [];
+      const fieldLogCount = document.getElementById("fieldLogCount");
+      const encounterForm = document.getElementById("encounterForm");
+      const encConfirm = document.getElementById("encConfirm");
+      const methodPicker = document.getElementById("methodPicker");
+      const methodPickerNote = document.getElementById("methodPickerNote");
+      const encSearch = document.getElementById("encSearch");
+
+      function refreshFieldLogCount() {
+        fieldLogCount.textContent = fieldLog.length ? `(${fieldLog.length} logged)` : "";
+      }
+
+      /* ---- build the chip list ---- */
+      (function buildMethodPicker() {
+        const options = TECHNIQUES.map((t) => ({ id: t.id, name: t.name })).concat([{ id: "other", name: "Something not listed here" }]);
+        options.forEach((o) => {
+          const chip = document.createElement("label");
+          chip.className = "method-chip";
+          chip.dataset.search = o.name.toLowerCase();
+          const box = document.createElement("input");
+          box.type = "checkbox";
+          box.value = o.id;
+          box.dataset.name = o.name;
+          const text = document.createElement("span");
+          text.textContent = o.name;
+          chip.append(box, text);
+          methodPicker.appendChild(chip);
+        });
+        const empty = document.createElement("div");
+        empty.className = "method-picker-empty";
+        empty.id = "methodPickerEmpty";
+        empty.textContent = "No method matches that search.";
+        empty.style.display = "none";
+        methodPicker.appendChild(empty);
+      })();
+
+      function selectedMethods() {
+        return Array.from(methodPicker.querySelectorAll("input:checked")).map((i) => ({ id: i.value, name: i.dataset.name }));
+      }
+      function refreshPickerNote() {
+        const sel = selectedMethods();
+        methodPickerNote.classList.remove("warn");
+        methodPickerNote.textContent = sel.length ? `${sel.length} selected — ${sel.map((m) => m.name).join(", ")}` : "None selected yet";
+      }
+      methodPicker.addEventListener("change", refreshPickerNote);
+
+      /* ---- search filter: 50+ chips is too many to scan by eye ---- */
+      encSearch.addEventListener("input", () => {
+        const q = encSearch.value.trim().toLowerCase();
+        let visible = 0;
+        methodPicker.querySelectorAll(".method-chip").forEach((chip) => {
+          const match = !q || chip.dataset.search.includes(q);
+          chip.classList.toggle("hidden", !match);
+          if (match) visible++;
+        });
+        document.getElementById("methodPickerEmpty").style.display = visible ? "none" : "block";
+      });
+      /* Enter in the search box should filter, not submit the whole form */
+      encSearch.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") e.preventDefault();
+      });
+
+      encounterForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const methods = selectedMethods();
+        const account = document.getElementById("encAccount").value.trim();
+
+        if (!methods.length) {
+          methodPickerNote.textContent = "Pick at least one method so the entry means something.";
+          methodPickerNote.classList.add("warn");
+          encSearch.focus();
+          return;
+        }
+
+        const entry = {
+          id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+          methods, // [{id, name}, …]
+          outcome: document.getElementById("encType").value,
+          date: document.getElementById("encDate").value || "undated",
+          where: document.getElementById("encWhere").value.trim() || "unspecified",
+          account: account || (encVoiceDataUrl ? "(voice account only)" : ""),
+          voiceSample: encVoiceDataUrl || null,
+          loggedAt: new Date().toISOString(),
+        };
+        fieldLog.unshift(entry);
+        refreshFieldLogCount();
+        await storageSet(STORAGE_KEYS.experiences, fieldLog);
+
+        encounterForm.style.display = "none";
+        encConfirm.classList.add("visible");
+        setTimeout(() => {
+          closeModal("encountersModal");
+          encounterForm.style.display = "block";
+          encConfirm.classList.remove("visible");
+          encounterForm.reset();
+          methodPicker.querySelectorAll("input:checked").forEach((i) => {
+            i.checked = false;
+          });
+          methodPicker.querySelectorAll(".method-chip.hidden").forEach((c) => c.classList.remove("hidden"));
+          document.getElementById("methodPickerEmpty").style.display = "none";
+          refreshPickerNote();
+          document.getElementById("encVoicePreview").innerHTML = "";
+          document.getElementById("encVoiceStatus").textContent = "";
+          encVoiceDataUrl = null;
+        }, 1400);
+      });
+
+      storageGet(STORAGE_KEYS.experiences).then((saved) => {
+        if (Array.isArray(saved)) {
+          fieldLog = saved;
+          refreshFieldLogCount();
+        }
+      });
+    </script>
+  </body>
+</html>

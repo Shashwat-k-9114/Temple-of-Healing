@@ -1,0 +1,462 @@
+{
+  "generatedAt": "2026-08-22T11:23:25.584Z",
+  "summary": "index.html contains 51 technique entries; the canonical Word guide defines 67. 23 names match directly, 28 exist only in index.html (not part of the 67 canonical techniques and were NOT imported), and 44 canonical techniques have no counterpart in index.html at all.",
+  "htmlEntryCount": 51,
+  "canonicalEntryCount": 67,
+  "matchedCount": 23,
+  "htmlOnlyCount": 28,
+  "canonicalOnlyCount": 44,
+  "htmlOnlyEntries": [
+    {
+      "id": "panchakarma-detox",
+      "name": "Panchakarma Detox"
+    },
+    {
+      "id": "abhyanga",
+      "name": "Abhyanga (Ayurvedic Oil Massage)"
+    },
+    {
+      "id": "nasya",
+      "name": "Nasya (Nasal Therapy)"
+    },
+    {
+      "id": "basti",
+      "name": "Basti (Medicated Enema Therapy)"
+    },
+    {
+      "id": "marma-point-therapy",
+      "name": "Marma Point Therapy"
+    },
+    {
+      "id": "rasayana",
+      "name": "Rasayana (Rejuvenation Therapy)"
+    },
+    {
+      "id": "hatha-yoga-asanas",
+      "name": "Hatha Yoga Asanas"
+    },
+    {
+      "id": "jal-neti",
+      "name": "Jal Neti (Nasal Cleansing)"
+    },
+    {
+      "id": "kapalbhati",
+      "name": "Kapalbhati (Skull Shining Breath)"
+    },
+    {
+      "id": "surya-namaskar-therapy",
+      "name": "Surya Namaskar Therapy"
+    },
+    {
+      "id": "magnet-therapy",
+      "name": "Magnet Therapy"
+    },
+    {
+      "id": "biofield-therapy-therapeutic-touch",
+      "name": "Biofield Therapy / Therapeutic Touch"
+    },
+    {
+      "id": "cupping-therapy",
+      "name": "Cupping Therapy (Hijama)"
+    },
+    {
+      "id": "su-jok-therapy",
+      "name": "Su Jok Therapy"
+    },
+    {
+      "id": "pranayama",
+      "name": "Pranayama (Breath Control)"
+    },
+    {
+      "id": "trataka",
+      "name": "Trataka (Candle Gazing Meditation)"
+    },
+    {
+      "id": "yoga-nidra",
+      "name": "Yoga Nidra"
+    },
+    {
+      "id": "kundalini-yoga",
+      "name": "Kundalini Yoga"
+    },
+    {
+      "id": "sound-therapy-singing-bowl-healing",
+      "name": "Sound Therapy / Singing Bowl Healing"
+    },
+    {
+      "id": "nada-yoga",
+      "name": "Nada Yoga (Sound/Vibration Yoga)"
+    },
+    {
+      "id": "upvas",
+      "name": "Upvas (Therapeutic Fasting)"
+    },
+    {
+      "id": "emotional-freedom-technique",
+      "name": "Emotional Freedom Technique (EFT / Tapping)"
+    },
+    {
+      "id": "chromotherapy",
+      "name": "Chromotherapy (Color Therapy)"
+    },
+    {
+      "id": "shirodhara",
+      "name": "Shirodhara"
+    },
+    {
+      "id": "ratna-chikitsa",
+      "name": "Ratna Chikitsa (Gemstone Therapy)"
+    },
+    {
+      "id": "havanyagna",
+      "name": "Havan/Yagna (Fire Ritual Healing)"
+    },
+    {
+      "id": "music-therapy",
+      "name": "Music Therapy"
+    },
+    {
+      "id": "other",
+      "name": "Something not listed here"
+    }
+  ],
+  "canonicalOnlyEntries": [
+    {
+      "slug": "alexander-technique",
+      "name": "Alexander Technique",
+      "sourceSequence": 12
+    },
+    {
+      "slug": "massage-therapy",
+      "name": "Massage Therapy",
+      "sourceSequence": 13
+    },
+    {
+      "slug": "applied-kinesiology",
+      "name": "Applied Kinesiology",
+      "sourceSequence": 14
+    },
+    {
+      "slug": "anthroposophic-medicine",
+      "name": "Anthroposophic Medicine",
+      "sourceSequence": 15
+    },
+    {
+      "slug": "autogenic-training",
+      "name": "Autogenic Training",
+      "sourceSequence": 16
+    },
+    {
+      "slug": "cleansing-therapy",
+      "name": "Cleansing Therapy",
+      "sourceSequence": 17
+    },
+    {
+      "slug": "cranial-osteopathy",
+      "name": "Cranial Osteopathy",
+      "sourceSequence": 18
+    },
+    {
+      "slug": "environmental-medicine",
+      "name": "Environmental Medicine",
+      "sourceSequence": 19
+    },
+    {
+      "slug": "nutritional-therapy",
+      "name": "Nutritional Therapy",
+      "sourceSequence": 20
+    },
+    {
+      "slug": "osteopathy",
+      "name": "Osteopathy",
+      "sourceSequence": 21
+    },
+    {
+      "slug": "shiatsu",
+      "name": "Shiatsu",
+      "sourceSequence": 22
+    },
+    {
+      "slug": "relaxation-therapy",
+      "name": "Relaxation Therapy",
+      "sourceSequence": 26
+    },
+    {
+      "slug": "visualization-guided-visualization",
+      "name": "Visualization (Guided Visualization)",
+      "sourceSequence": 27
+    },
+    {
+      "slug": "yoga-general-practice",
+      "name": "Yoga (General Practice)",
+      "sourceSequence": 28
+    },
+    {
+      "slug": "dream-analysis",
+      "name": "Dream Analysis",
+      "sourceSequence": 29
+    },
+    {
+      "slug": "mid-brain-activation",
+      "name": "Mid-Brain Activation",
+      "sourceSequence": 30
+    },
+    {
+      "slug": "mind-reading",
+      "name": "Mind Reading",
+      "sourceSequence": 31
+    },
+    {
+      "slug": "swar-yoga-vigyan",
+      "name": "Swar Yoga Vigyan",
+      "sourceSequence": 32
+    },
+    {
+      "slug": "astrology-jyotish-healing",
+      "name": "Astrology (Jyotish Healing)",
+      "sourceSequence": 41
+    },
+    {
+      "slug": "healing-spiritual-faith-healing",
+      "name": "Healing (Spiritual/Faith Healing)",
+      "sourceSequence": 42
+    },
+    {
+      "slug": "future-life-progression",
+      "name": "Future Life Progression",
+      "sourceSequence": 43
+    },
+    {
+      "slug": "life-between-lives-regression",
+      "name": "Life Between Lives Regression",
+      "sourceSequence": 44
+    },
+    {
+      "slug": "stage-hypnosis",
+      "name": "Stage Hypnosis",
+      "sourceSequence": 45
+    },
+    {
+      "slug": "dowsing",
+      "name": "Dowsing",
+      "sourceSequence": 46
+    },
+    {
+      "slug": "akashic-records-reading",
+      "name": "Akashic Records Reading",
+      "sourceSequence": 47
+    },
+    {
+      "slug": "lama-fera-healing",
+      "name": "Lama Fera Healing",
+      "sourceSequence": 48
+    },
+    {
+      "slug": "nlp-neuro-linguistic-programming",
+      "name": "NLP (Neuro-Linguistic Programming)",
+      "sourceSequence": 49
+    },
+    {
+      "slug": "tarot-card-reading",
+      "name": "Tarot Card Reading",
+      "sourceSequence": 50
+    },
+    {
+      "slug": "osho-zen-tarot",
+      "name": "Osho Zen Tarot",
+      "sourceSequence": 51
+    },
+    {
+      "slug": "seal-removal-15d-healing",
+      "name": "Seal Removal (15D Healing)",
+      "sourceSequence": 52
+    },
+    {
+      "slug": "karma-clearance-15d-healing",
+      "name": "Karma Clearance (15D Healing)",
+      "sourceSequence": 53
+    },
+    {
+      "slug": "dna-activation-15d-healing",
+      "name": "DNA Activation (15D Healing)",
+      "sourceSequence": 54
+    },
+    {
+      "slug": "golden-dna-activation-15d-healing",
+      "name": "Golden DNA Activation (15D Healing)",
+      "sourceSequence": 55
+    },
+    {
+      "slug": "soul-matrix-healing",
+      "name": "Soul Matrix Healing",
+      "sourceSequence": 56
+    },
+    {
+      "slug": "universe-relationship-mastery",
+      "name": "Universe Relationship Mastery",
+      "sourceSequence": 57
+    },
+    {
+      "slug": "numerology",
+      "name": "Numerology",
+      "sourceSequence": 58
+    },
+    {
+      "slug": "mobile-numerology",
+      "name": "Mobile Numerology",
+      "sourceSequence": 59
+    },
+    {
+      "slug": "angel-therapy",
+      "name": "Angel Therapy",
+      "sourceSequence": 60
+    },
+    {
+      "slug": "occult-healing-codes",
+      "name": "Occult Healing Codes",
+      "sourceSequence": 61
+    },
+    {
+      "slug": "sigil-healing",
+      "name": "Sigil Healing",
+      "sourceSequence": 62
+    },
+    {
+      "slug": "zibu-angelic-symbols",
+      "name": "Zibu Angelic Symbols",
+      "sourceSequence": 63
+    },
+    {
+      "slug": "customized-healing-rituals",
+      "name": "Customized Healing Rituals",
+      "sourceSequence": 64
+    },
+    {
+      "slug": "soul-conferencing",
+      "name": "Soul Conferencing",
+      "sourceSequence": 65
+    },
+    {
+      "slug": "runology-rune-healing",
+      "name": "Runology (Rune Healing)",
+      "sourceSequence": 67
+    }
+  ],
+  "matched": [
+    {
+      "htmlName": "Ayurveda (Doshic Balancing)",
+      "canonicalName": "Ayurveda (Doshic Balancing)",
+      "slug": "ayurveda-doshic-balancing"
+    },
+    {
+      "htmlName": "Ayurvedic Herbal Medicine (Rasashastra)",
+      "canonicalName": "Ayurvedic Herbal Medicine (Rasashastra)",
+      "slug": "ayurvedic-herbal-medicine-rasashastra"
+    },
+    {
+      "htmlName": "Siddha Medicine",
+      "canonicalName": "Siddha Medicine",
+      "slug": "siddha-medicine"
+    },
+    {
+      "htmlName": "Unani Medicine",
+      "canonicalName": "Unani Medicine",
+      "slug": "unani-medicine"
+    },
+    {
+      "htmlName": "Naturopathy",
+      "canonicalName": "Naturopathy",
+      "slug": "naturopathy"
+    },
+    {
+      "htmlName": "Acupressure",
+      "canonicalName": "Acupressure",
+      "slug": "acupressure"
+    },
+    {
+      "htmlName": "Acupuncture",
+      "canonicalName": "Acupuncture",
+      "slug": "acupuncture"
+    },
+    {
+      "htmlName": "Reflexology",
+      "canonicalName": "Reflexology",
+      "slug": "reflexology"
+    },
+    {
+      "htmlName": "Homeopathy",
+      "canonicalName": "Homeopathy",
+      "slug": "homeopathy"
+    },
+    {
+      "htmlName": "Chiropractic Therapy",
+      "canonicalName": "Chiropractic Therapy",
+      "slug": "chiropractic-therapy"
+    },
+    {
+      "htmlName": "Dhyana (Meditation)",
+      "canonicalName": "Dhyana (Meditation)",
+      "slug": "dhyana-meditation"
+    },
+    {
+      "htmlName": "Mantra Japa (Chanting)",
+      "canonicalName": "Mantra Japa (Chanting)",
+      "slug": "mantra-japa-chanting"
+    },
+    {
+      "htmlName": "Mudra Therapy (Hand Gestures)",
+      "canonicalName": "Mudra Therapy (Hand Gestures)",
+      "slug": "mudra-therapy-hand-gestures"
+    },
+    {
+      "htmlName": "Hypnotherapy",
+      "canonicalName": "Hypnotherapy",
+      "slug": "hypnotherapy"
+    },
+    {
+      "htmlName": "Access Bars",
+      "canonicalName": "Access Bars",
+      "slug": "access-bars"
+    },
+    {
+      "htmlName": "Vastu Shastra Healing",
+      "canonicalName": "Vastu Shastra Healing",
+      "slug": "vastu-shastra-healing"
+    },
+    {
+      "htmlName": "Chakra Balancing",
+      "canonicalName": "Chakra Balancing",
+      "slug": "chakra-balancing"
+    },
+    {
+      "htmlName": "Reiki",
+      "canonicalName": "Reiki",
+      "slug": "reiki"
+    },
+    {
+      "htmlName": "Pranic Healing",
+      "canonicalName": "Pranic Healing",
+      "slug": "pranic-healing"
+    },
+    {
+      "htmlName": "Past Life Regression Therapy",
+      "canonicalName": "Past Life Regression Therapy",
+      "slug": "past-life-regression-therapy"
+    },
+    {
+      "htmlName": "Crystal Healing",
+      "canonicalName": "Crystal Healing",
+      "slug": "crystal-healing"
+    },
+    {
+      "htmlName": "Aura Cleansing",
+      "canonicalName": "Aura Cleansing",
+      "slug": "aura-cleansing"
+    },
+    {
+      "htmlName": "Aromatherapy (Sugandh Chikitsa)",
+      "canonicalName": "Aromatherapy (Sugandh Chikitsa)",
+      "slug": "aromatherapy-sugandh-chikitsa"
+    }
+  ]
+}
