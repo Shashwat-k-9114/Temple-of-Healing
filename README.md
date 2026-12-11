@@ -4,6 +4,8 @@ A calm, credible reference for exploring alternative healing traditions practice
 
 Built with Next.js 16 (App Router, Turbopack), React 19, TypeScript (strict), Tailwind CSS v4, Prisma 6 + PostgreSQL, and Auth.js v5.
 
+> **Ecosystem transformation.** On the `transformation` branch the library has grown into a full wellbeing platform — Today, Sanctuary, Journeys, Temple Guide (governed AI), Council (verified experts and bookings), Studios, Commons, Academy, Experiences, memberships and a role-segregated admin. What is implemented, verified, demonstration-only and still blocked on credentials or human review is documented in **[TRANSFORMATION.md](TRANSFORMATION.md)**. The sections below describe the original library, which is preserved.
+
 ---
 
 ## Contents
@@ -237,6 +239,8 @@ for every applied content import).
 ---
 
 ## Testing
+
+_Current totals on the `transformation` branch: 137 unit/integration tests (13 files) and 26 end-to-end scenarios (9 files), all passing — see [TRANSFORMATION.md §4](TRANSFORMATION.md#4-verification--actual-results-11-dec-2026-local). The breakdown below is the original suite, still included._
 
 **Unit/integration** (`npm run test:unit`, Vitest): 74 tests across 8 files —
 

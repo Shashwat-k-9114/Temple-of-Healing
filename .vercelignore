@@ -1,0 +1,10 @@
+# Never upload local secrets or test artefacts with a CLI deployment.
+.env
+.env.*
+!.env.example
+.local-storage
+.e2e-auth-link.json
+test-results
+e2e/screenshots
+node_modules
+.next
