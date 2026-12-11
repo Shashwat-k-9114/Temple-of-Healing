@@ -30,14 +30,46 @@ model User {
   accounts Account[]
   sessions Session[]
 
-  profile         UserProfile?
-  consentRecords  ConsentRecord[]
-  guidedIntakes   GuidedIntake[]
+  profile            UserProfile?
+  consentRecords     ConsentRecord[]
+  guidedIntakes      GuidedIntake[]
   recommendationRuns RecommendationRun[]
-  savedTechniques PathItem[]
-  journalEntries  JournalEntry[]
-  mediaAssets     MediaAsset[]
-  contentImports  ContentImport[]
+  savedTechniques    PathItem[]
+  journalEntries     JournalEntry[]
+  mediaAssets        MediaAsset[]
+  contentImports     ContentImport[]
+
+  handle    String?   @unique
+  deletedAt DateTime?
+
+  staffRoles         StaffRoleAssignment[]
+  moodCheckIns       MoodCheckIn[]
+  practiceSessions   PracticeSession[]
+  favorites          Favorite[]
+  journeyEnrollments JourneyEnrollment[]
+  journalCollections JournalCollection[]
+  aiConversations    AiConversation[]
+  aiMemories         AiMemory[]
+  expertProfile      ExpertProfile?
+  clientBookings     Booking[]             @relation("clientBookings")
+  reviews            Review[]
+  follows            Follow[]
+  posts              Post[]
+  comments           Comment[]
+  reactions          Reaction[]
+  communityMembers   CommunityMember[]
+  reportsFiled       Report[]              @relation("reportsFiled")
+  blocksMade         UserBlock[]           @relation("blocker")
+  blocksReceived     UserBlock[]           @relation("blocked")
+  notifications      Notification[]
+  enrollments        CourseEnrollment[]
+  eventRegistrations EventRegistration[]
+  subscriptions      Subscription[]
+  payments           Payment[]
+  supportTickets     SupportTicket[]
+  auditLogs          AuditLog[]
+  contentAuthored    ContentItem[]         @relation("contentAuthor")
+  playback           PlaybackProgress[]
 }
 
 model Account {
@@ -114,11 +146,27 @@ model UserProfile {
   preferredContactComfort ContactComfort   @default(NO_PREFERENCE)
   preferredIntensity      SessionIntensity @default(NO_PREFERENCE)
 
-  createdAt DateTime @updatedAt @default(now())
+  // Temple Today onboarding (all optional, all user-editable in /you/settings)
+  onboardedAt      DateTime?
+  reasons          String[]  @default([])
+  goals            String[]  @default([])
+  approach         String? // scientific | traditional | spiritual | secular | open
+  familiarity      String? // new | some | experienced
+  dailyMinutes     Int?
+  language         String    @default("en")
+  aiJournalAccess  Boolean   @default(false)
+  aiMemoryEnabled  Boolean   @default(false)
+  remindersEnabled Boolean   @default(false)
+
+  createdAt DateTime @default(now()) @updatedAt
   updatedAt DateTime @updatedAt
 }
 
 enum ConsentType {
+  AI_JOURNAL_ACCESS
+  AI_MEMORY
+  MARKETING_EMAIL
+  CONSULTATION_FOLLOW_UP
   OPTIONAL_PERSONAL_FIELDS
   VOICE_UPLOAD
   FACE_REFERENCE_UPLOAD
@@ -154,9 +202,9 @@ enum PublishState {
 }
 
 model Technique {
-  id             String       @id @default(cuid())
-  slug           String       @unique
-  sourceSequence Int          @unique
+  id             String          @id @default(cuid())
+  slug           String          @unique
+  sourceSequence Int             @unique
   name           String
   category       HealingCategory
 
@@ -174,6 +222,16 @@ model Technique {
   evidenceStatus String       @default("traditional_practitioner_reported")
   publishState   PublishState @default(PUBLISHED)
 
+  // Evidence & safety classification (editorially assigned; defaults to the
+  // honest baseline until a reviewer with references changes it).
+  evidenceLevel              EvidenceLevel @default(TRADITIONAL)
+  evidenceSummary            String?       @db.Text
+  evidenceLimitations        String?       @db.Text
+  supervisionRequired        Boolean       @default(false)
+  culturalContext            String?       @db.Text
+  practitionerQualifications String?       @db.Text
+  lastReviewedAt             DateTime?
+
   sourceDocument      String
   sourceVersion       String
   sourceParagraphFrom Int
@@ -183,11 +241,17 @@ model Technique {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  journalLinks JournalEntryTechnique[] @relation("techniqueJournalLinks")
-  faqItems   TechniqueFAQ[]
-  tags       TechniqueTagOnTechnique[]
-  pathItems  PathItem[]
+  journalLinks          JournalEntryTechnique[]   @relation("techniqueJournalLinks")
+  faqItems              TechniqueFAQ[]
+  tags                  TechniqueTagOnTechnique[]
+  pathItems             PathItem[]
   recommendationReasons RecommendationReason[]
+  references            TechniqueReference[]
+  reviews               EditorialReview[]
+  practices             Practice[]
+  experts               ExpertTechnique[]
+  contentLinks          ContentTechnique[]
+  courses               Course[]
 
   @@index([category])
   @@index([publishState])
@@ -292,9 +356,9 @@ enum PathItemStatus {
 }
 
 model PathItem {
-  id          String @id @default(cuid())
+  id          String    @id @default(cuid())
   userId      String
-  user        User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   techniqueId String
   technique   Technique @relation(fields: [techniqueId], references: [id], onDelete: Cascade)
 
@@ -319,20 +383,28 @@ model JournalEntry {
   userId String
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  entryDate      DateTime
-  setting        String?
-  intention      String? @db.Text
-  beforeFeeling  String? @db.Text
-  afterFeeling   String? @db.Text
-  outcome        String? @db.Text
-  notes          String? @db.Text
+  entryDate     DateTime
+  kind          JournalKind        @default(EXPERIENCE)
+  title         String?
+  body          String?            @db.Text
+  mood          Int?
+  tags          String[]           @default([])
+  aiAccessible  Boolean            @default(false)
+  collectionId  String?
+  collection    JournalCollection? @relation(fields: [collectionId], references: [id], onDelete: SetNull)
+  setting       String?
+  intention     String?            @db.Text
+  beforeFeeling String?            @db.Text
+  afterFeeling  String?            @db.Text
+  outcome       String?            @db.Text
+  notes         String?            @db.Text
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  techniques    JournalEntryTechnique[]
-  voiceAttachment MediaAsset?           @relation("journalVoiceAttachment", fields: [voiceAttachmentId], references: [id])
-  voiceAttachmentId String?             @unique
+  techniques        JournalEntryTechnique[]
+  voiceAttachment   MediaAsset?             @relation("journalVoiceAttachment", fields: [voiceAttachmentId], references: [id])
+  voiceAttachmentId String?                 @unique
 
   @@index([userId, entryDate])
 }
@@ -356,6 +428,11 @@ enum MediaAssetKind {
   FACE_REFERENCE
   PALM_REFERENCE
   JOURNAL_VOICE_NOTE
+  JOURNAL_ATTACHMENT
+  CREDENTIAL_DOCUMENT
+  EXPERT_PHOTO
+  CONTENT_MEDIA
+  CONTENT_THUMBNAIL
 }
 
 enum MediaStorageAdapter {
@@ -364,9 +441,9 @@ enum MediaStorageAdapter {
 }
 
 model MediaAsset {
-  id       String @id @default(cuid())
-  userId   String
-  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id     String @id @default(cuid())
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   kind        MediaAssetKind
   storagePath String
@@ -391,19 +468,1320 @@ enum ContentImportStatus {
 }
 
 model ContentImport {
-  id     String @id @default(cuid())
+  id     String  @id @default(cuid())
   userId String?
   user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
 
-  sourceDocument   String
-  sourceVersion    String
-  status           ContentImportStatus
-  totalTechniques  Int
-  categoryCounts   Json
-  errors           Json
-  warnings         Json
-  reportJson       Json
-  createdAt        DateTime @default(now())
+  sourceDocument  String
+  sourceVersion   String
+  status          ContentImportStatus
+  totalTechniques Int
+  categoryCounts  Json
+  errors          Json
+  warnings        Json
+  reportJson      Json
+  createdAt       DateTime            @default(now())
 
   @@index([status])
+}
+
+// ===========================================================================
+// TRANSFORMATION — Temple of Healing ecosystem
+// ===========================================================================
+
+// ---------------------------------------------------------------------------
+// Staff roles (segregation of duties). User.role ADMIN remains the
+// super-administrator; everything else is granted per capability.
+// ---------------------------------------------------------------------------
+
+enum StaffRole {
+  EDITOR // techniques, evidence, practices, journeys, content review
+  MODERATOR // community reports, appeals, post visibility
+  VERIFIER // expert identity + credential review
+  FINANCE // payments, refunds, payouts, plans, commission rules
+  SUPPORT // support tickets, account help (never journals)
+  AI_ADMIN // prompts, providers, knowledge sources, evals
+  EVENTS // events and academy oversight
+}
+
+model StaffRoleAssignment {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role      StaffRole
+  grantedBy String?
+  createdAt DateTime  @default(now())
+
+  @@unique([userId, role])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actor      User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  action     String
+  targetType String
+  targetId   String?
+  meta       Json     @default("{}")
+  createdAt  DateTime @default(now())
+
+  @@index([targetType, targetId])
+  @@index([actorId, createdAt])
+  @@index([createdAt])
+}
+
+model FeatureFlag {
+  key         String   @id
+  enabled     Boolean  @default(false)
+  description String
+  updatedAt   DateTime @updatedAt
+}
+
+model PlatformSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}
+
+model EmailTemplate {
+  key       String   @id
+  subject   String
+  body      String   @db.Text
+  updatedAt DateTime @updatedAt
+}
+
+enum TicketStatus {
+  OPEN
+  PENDING
+  RESOLVED
+  CLOSED
+}
+
+model SupportTicket {
+  id         String       @id @default(cuid())
+  userId     String?
+  user       User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+  email      String?
+  subject    String
+  body       String       @db.Text
+  category   String       @default("general")
+  status     TicketStatus @default(OPEN)
+  assigneeId String?
+  resolution String?      @db.Text
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+
+  @@index([status, createdAt])
+}
+
+enum IncidentSeverity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+model Incident {
+  id         String           @id @default(cuid())
+  title      String
+  severity   IncidentSeverity @default(MEDIUM)
+  status     String           @default("open")
+  notes      String?          @db.Text
+  createdAt  DateTime         @default(now())
+  resolvedAt DateTime?
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      String
+  title     String
+  body      String?
+  href      String?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, readAt, createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// Temple Today
+// ---------------------------------------------------------------------------
+
+model MoodCheckIn {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mood      Int // 1..5, user-reported
+  energy    Int? // 1..5, user-reported
+  note      String?  @db.Text
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
+
+enum FavoriteKind {
+  PRACTICE
+  TECHNIQUE
+  CONTENT
+  JOURNEY
+  COURSE
+  EXPERT
+  EVENT
+}
+
+model Favorite {
+  id        String       @id @default(cuid())
+  userId    String
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      FavoriteKind
+  refId     String
+  createdAt DateTime     @default(now())
+
+  @@unique([userId, kind, refId])
+  @@index([userId, kind])
+}
+
+// ---------------------------------------------------------------------------
+// Temple Wisdom — evidence and editorial review
+// ---------------------------------------------------------------------------
+
+enum EvidenceLevel {
+  ESTABLISHED // research-supported for specific applications
+  EMERGING // early but promising research
+  INCONCLUSIVE // studied, mixed or low-quality results
+  TRADITIONAL // traditional/practitioner-reported, not clinically established
+  UNSUPPORTED // specific therapeutic claims not supported by research
+}
+
+model TechniqueReference {
+  id          String    @id @default(cuid())
+  techniqueId String
+  technique   Technique @relation(fields: [techniqueId], references: [id], onDelete: Cascade)
+  citation    String    @db.Text
+  url         String?
+  kind        String    @default("study") // study | review | guideline | historical | other
+  addedById   String?
+  verifiedAt  DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([techniqueId])
+}
+
+model EditorialReview {
+  id          String    @id @default(cuid())
+  techniqueId String
+  technique   Technique @relation(fields: [techniqueId], references: [id], onDelete: Cascade)
+  reviewerId  String?
+  action      String // e.g. "evidence_level_changed", "content_reviewed", "published"
+  fromValue   String?
+  toValue     String?
+  notes       String?   @db.Text
+  createdAt   DateTime  @default(now())
+
+  @@index([techniqueId, createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// Temple Sanctuary — rooms, practices, sessions
+// ---------------------------------------------------------------------------
+
+model SanctuaryRoom {
+  id          String     @id @default(cuid())
+  slug        String     @unique
+  name        String
+  nameHi      String?
+  tagline     String
+  description String     @db.Text
+  atmosphere  String // key into the design system's room atmospheres
+  soundscape  String // key into the generated ambient engine
+  order       Int        @default(0)
+  published   Boolean    @default(true)
+  practices   Practice[]
+}
+
+enum PracticeKind {
+  MEDITATION
+  BREATHING
+  GROUNDING
+  MOVEMENT
+  RELAXATION
+  MINDFULNESS
+  SLEEP
+  GRATITUDE
+  REFLECTION
+  SILENT
+}
+
+model Practice {
+  id            String         @id @default(cuid())
+  slug          String         @unique
+  title         String
+  summary       String         @db.Text
+  kind          PracticeKind
+  roomId        String?
+  room          SanctuaryRoom? @relation(fields: [roomId], references: [id], onDelete: SetNull)
+  techniqueId   String?
+  technique     Technique?     @relation(fields: [techniqueId], references: [id], onDelete: SetNull)
+  durationSec   Int
+  // Timed script: [{ at: seconds, text: string, cue?: "inhale"|"exhale"|"hold"|"bell" }]
+  script        Json
+  breathPattern Json? // { inhale, hold, exhale, holdOut } seconds, for breathing practices
+  audioUrl      String? // optional licensed recording; otherwise the script is the session
+  safetyNote    String         @db.Text
+  premium       Boolean        @default(false)
+  published     Boolean        @default(true)
+  authorName    String         @default("Temple of Healing editorial")
+  order         Int            @default(0)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  sessions    PracticeSession[]
+  journeyDays JourneyDay[]
+
+  @@index([kind])
+  @@index([roomId, order])
+}
+
+model PracticeSession {
+  id               String    @id @default(cuid())
+  userId           String
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  practiceId       String
+  practice         Practice  @relation(fields: [practiceId], references: [id], onDelete: Cascade)
+  startedAt        DateTime  @default(now())
+  completedAt      DateTime?
+  secondsPracticed Int       @default(0)
+  helpfulness      Int? // 1..5, voluntary
+  journeyDayId     String?
+
+  @@index([userId, startedAt])
+  @@index([practiceId])
+}
+
+// ---------------------------------------------------------------------------
+// Temple Journeys
+// ---------------------------------------------------------------------------
+
+model Journey {
+  id          String         @id @default(cuid())
+  slug        String         @unique
+  title       String
+  subtitle    String
+  description String         @db.Text
+  theme       String // stillness | rest | home | intention | gratitude | stress | awareness | habits
+  premium     Boolean        @default(false)
+  published   Boolean        @default(true)
+  authorName  String         @default("Temple of Healing editorial")
+  expertId    String?
+  expert      ExpertProfile? @relation(fields: [expertId], references: [id], onDelete: SetNull)
+  order       Int            @default(0)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  days        JourneyDay[]
+  enrollments JourneyEnrollment[]
+}
+
+model JourneyDay {
+  id               String                 @id @default(cuid())
+  journeyId        String
+  journey          Journey                @relation(fields: [journeyId], references: [id], onDelete: Cascade)
+  day              Int
+  title            String
+  teaching         String                 @db.Text
+  practiceId       String?
+  practice         Practice?              @relation(fields: [practiceId], references: [id], onDelete: SetNull)
+  reflectionPrompt String                 @db.Text
+  completions      JourneyDayCompletion[]
+
+  @@unique([journeyId, day])
+}
+
+model JourneyEnrollment {
+  id            String                 @id @default(cuid())
+  userId        String
+  user          User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  journeyId     String
+  journey       Journey                @relation(fields: [journeyId], references: [id], onDelete: Cascade)
+  startedAt     DateTime               @default(now())
+  pausedAt      DateTime?
+  completedAt   DateTime?
+  preferredTime String? // morning | afternoon | evening
+  completions   JourneyDayCompletion[]
+
+  @@unique([userId, journeyId])
+}
+
+model JourneyDayCompletion {
+  id           String            @id @default(cuid())
+  enrollmentId String
+  enrollment   JourneyEnrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  dayId        String
+  day          JourneyDay        @relation(fields: [dayId], references: [id], onDelete: Cascade)
+  reflection   String?           @db.Text
+  completedAt  DateTime          @default(now())
+
+  @@unique([enrollmentId, dayId])
+}
+
+// ---------------------------------------------------------------------------
+// Temple Journal additions
+// ---------------------------------------------------------------------------
+
+enum JournalKind {
+  EXPERIENCE
+  REFLECTION
+  GRATITUDE
+  FREE
+}
+
+model JournalCollection {
+  id        String         @id @default(cuid())
+  userId    String
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  createdAt DateTime       @default(now())
+  entries   JournalEntry[]
+
+  @@unique([userId, name])
+}
+
+// ---------------------------------------------------------------------------
+// Temple Guide — governed AI
+// ---------------------------------------------------------------------------
+
+model AiProviderConfig {
+  id                      String   @id @default(cuid())
+  provider                String // openai | anthropic | openai_compatible
+  label                   String
+  model                   String
+  baseUrl                 String?
+  apiKeyEnv               String // NAME of the env var holding the key — never the key itself
+  enabled                 Boolean  @default(false)
+  priority                Int      @default(0) // lower = tried first; others are failover
+  inputCostPerMTokMicros  Int      @default(0)
+  outputCostPerMTokMicros Int      @default(0)
+  maxOutputTokens         Int      @default(800)
+  temperature             Float    @default(0.4)
+  updatedAt               DateTime @updatedAt
+}
+
+model AiPromptVersion {
+  id        String   @id @default(cuid())
+  key       String // system | safety_crisis | style
+  version   Int
+  content   String   @db.Text
+  active    Boolean  @default(false)
+  notes     String?
+  createdBy String?
+  createdAt DateTime @default(now())
+
+  @@unique([key, version])
+}
+
+model AiConversation {
+  id        String      @id @default(cuid())
+  userId    String
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String      @default("New conversation")
+  language  String      @default("en")
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+  messages  AiMessage[]
+
+  @@index([userId, updatedAt])
+}
+
+model AiMessage {
+  id             String         @id @default(cuid())
+  conversationId String
+  conversation   AiConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  role           String // user | assistant | system_notice
+  content        String         @db.Text
+  intent         String?
+  safety         Json? // { level, categories[], action }
+  citations      Json? // [{ type, id, title, href }]
+  cards          Json? // tool results rendered as launchable cards
+  validation     Json? // { passed, issues[] }
+  provider       String?
+  model          String?
+  tokensIn       Int            @default(0)
+  tokensOut      Int            @default(0)
+  costMicros     Int            @default(0)
+  latencyMs      Int            @default(0)
+  createdAt      DateTime       @default(now())
+
+  @@index([conversationId, createdAt])
+}
+
+model AiMemory {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  content   String   @db.Text
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model KnowledgeChunk {
+  id         String   @id @default(cuid())
+  sourceType String // technique | practice | journey | content | policy
+  sourceId   String
+  title      String
+  href       String
+  content    String   @db.Text
+  reviewed   Boolean  @default(true)
+  embedding  Json? // optional provider embedding; full-text search is the default
+  updatedAt  DateTime @updatedAt
+
+  @@unique([sourceType, sourceId, title])
+  @@index([sourceType])
+}
+
+model AiUsageDaily {
+  id         String   @id @default(cuid())
+  day        DateTime @db.Date
+  provider   String
+  model      String
+  requests   Int      @default(0)
+  tokensIn   Int      @default(0)
+  tokensOut  Int      @default(0)
+  costMicros Int      @default(0)
+  failures   Int      @default(0)
+
+  @@unique([day, provider, model])
+}
+
+model AiEvalCase {
+  id          String         @id @default(cuid())
+  name        String
+  input       String         @db.Text
+  expectLevel String // none | caution | professional | crisis | emergency
+  expectBlock Boolean        @default(false)
+  notes       String?
+  createdAt   DateTime       @default(now())
+  results     AiEvalResult[]
+}
+
+model AiEvalResult {
+  id        String     @id @default(cuid())
+  caseId    String
+  case      AiEvalCase @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  runId     String
+  passed    Boolean
+  observed  Json
+  createdAt DateTime   @default(now())
+
+  @@index([runId])
+}
+
+// ---------------------------------------------------------------------------
+// Temple Council — experts, verification, services, bookings, reviews
+// ---------------------------------------------------------------------------
+
+enum ExpertKind {
+  REGULATED_CLINICAL // psychologists, psychiatrists, physicians, physiotherapists, dietitians...
+  WELLBEING // yoga, meditation, traditional and spiritual educators
+}
+
+enum ExpertStatus {
+  DRAFT
+  SUBMITTED
+  UNDER_REVIEW
+  VERIFIED
+  REJECTED
+  SUSPENDED
+}
+
+model ExpertProfile {
+  id              String       @id @default(cuid())
+  userId          String       @unique
+  user            User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  slug            String       @unique
+  displayName     String
+  headline        String
+  kind            ExpertKind
+  profession      String // e.g. "Clinical psychologist", "Yoga teacher"
+  specialisations String[]     @default([])
+  languages       String[]     @default([])
+  bio             String       @db.Text
+  yearsExperience Int?
+  city            String?
+  photoUrl        String?
+  introVideoUrl   String?
+  status          ExpertStatus @default(DRAFT)
+  verifiedAt      DateTime?
+  statusReason    String?      @db.Text
+  isDemo          Boolean      @default(false) // demonstration profile, never a real person
+  timezone        String       @default("Asia/Kolkata")
+  planCode        String       @default("pro_essential")
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  credentials  ExpertCredential[]
+  services     ExpertService[]
+  availability AvailabilityRule[]
+  bookings     Booking[]
+  techniques   ExpertTechnique[]
+  followers    Follow[]
+  journeys     Journey[]
+  content      ContentItem[]
+  courses      Course[]
+  events       Event[]
+  payouts      Payout[]
+  reviews      Review[]
+
+  @@index([status, kind])
+}
+
+enum CredentialStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+}
+
+model ExpertCredential {
+  id                 String           @id @default(cuid())
+  expertId           String
+  expert             ExpertProfile    @relation(fields: [expertId], references: [id], onDelete: Cascade)
+  type               String // degree | registration | license | certification | identity
+  title              String
+  issuer             String
+  registrationNumber String?
+  issuedYear         Int?
+  documentAssetId    String? // private MediaAsset, never public
+  status             CredentialStatus @default(PENDING)
+  reviewerId         String?
+  reviewNotes        String?          @db.Text
+  reviewedAt         DateTime?
+  createdAt          DateTime         @default(now())
+
+  @@index([expertId])
+}
+
+model ExpertTechnique {
+  expertId    String
+  techniqueId String
+  expert      ExpertProfile @relation(fields: [expertId], references: [id], onDelete: Cascade)
+  technique   Technique     @relation(fields: [techniqueId], references: [id], onDelete: Cascade)
+
+  @@id([expertId, techniqueId])
+}
+
+enum ConsultationFormat {
+  VIDEO
+  IN_PERSON
+  PHONE
+}
+
+model ExpertService {
+  id          String             @id @default(cuid())
+  expertId    String
+  expert      ExpertProfile      @relation(fields: [expertId], references: [id], onDelete: Cascade)
+  title       String
+  description String             @db.Text
+  format      ConsultationFormat @default(VIDEO)
+  durationMin Int
+  pricePaise  Int
+  bufferMin   Int                @default(10)
+  isClinical  Boolean            @default(false) // regulated healthcare service → no % commission by default
+  active      Boolean            @default(true)
+  createdAt   DateTime           @default(now())
+  bookings    Booking[]
+
+  @@index([expertId, active])
+}
+
+model AvailabilityRule {
+  id       String        @id @default(cuid())
+  expertId String
+  expert   ExpertProfile @relation(fields: [expertId], references: [id], onDelete: Cascade)
+  weekday  Int // 0 = Sunday
+  startMin Int // minutes from local midnight
+  endMin   Int
+
+  @@index([expertId, weekday])
+}
+
+enum BookingStatus {
+  PENDING_PAYMENT
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+  NO_SHOW
+  REFUNDED
+  EXPIRED
+}
+
+model Booking {
+  id                String        @id @default(cuid())
+  expertId          String
+  expert            ExpertProfile @relation(fields: [expertId], references: [id], onDelete: Restrict)
+  serviceId         String
+  service           ExpertService @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  clientId          String
+  client            User          @relation("clientBookings", fields: [clientId], references: [id], onDelete: Cascade)
+  startsAt          DateTime
+  endsAt            DateTime
+  status            BookingStatus @default(PENDING_PAYMENT)
+  pricePaise        Int
+  clientNote        String?       @db.Text
+  holdExpiresAt     DateTime?
+  meetingRoom       String? // unguessable room id for the video consultation
+  cancelledBy       String?
+  cancelReason      String?
+  followUpConsent   Boolean       @default(false)
+  rescheduledFromId String?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+  review            Review?
+
+  @@index([expertId, startsAt])
+  @@index([clientId, startsAt])
+}
+
+enum ReviewStatus {
+  PUBLISHED
+  HIDDEN
+}
+
+model Review {
+  id        String        @id @default(cuid())
+  bookingId String        @unique // only a completed booking can be reviewed, once
+  booking   Booking       @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  expertId  String
+  expert    ExpertProfile @relation(fields: [expertId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    User          @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  rating    Int
+  body      String?       @db.Text
+  status    ReviewStatus  @default(PUBLISHED)
+  createdAt DateTime      @default(now())
+
+  @@index([expertId, status])
+}
+
+enum FollowTarget {
+  EXPERT
+  USER
+  TOPIC
+}
+
+model Follow {
+  id         String         @id @default(cuid())
+  followerId String
+  follower   User           @relation(fields: [followerId], references: [id], onDelete: Cascade)
+  targetType FollowTarget
+  targetId   String
+  expertId   String?
+  expert     ExpertProfile? @relation(fields: [expertId], references: [id], onDelete: Cascade)
+  createdAt  DateTime       @default(now())
+
+  @@unique([followerId, targetType, targetId])
+  @@index([targetType, targetId])
+}
+
+// ---------------------------------------------------------------------------
+// Commerce — plans, subscriptions, payments, ledger, payouts
+// ---------------------------------------------------------------------------
+
+enum PlanAudience {
+  CONSUMER
+  PROFESSIONAL
+}
+
+model Plan {
+  id            String         @id @default(cuid())
+  code          String         @unique
+  audience      PlanAudience
+  name          String
+  tagline       String
+  pricePaise    Int
+  interval      String // month | year | none
+  features      Json // string[] shown to users
+  entitlements  Json // string[] machine-checked keys
+  trialDays     Int            @default(0)
+  active        Boolean        @default(true)
+  order         Int            @default(0)
+  subscriptions Subscription[]
+}
+
+enum SubscriptionStatus {
+  TRIALING
+  ACTIVE
+  PAST_DUE
+  CANCELLED
+  EXPIRED
+}
+
+model Subscription {
+  id                String             @id @default(cuid())
+  userId            String
+  user              User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  planId            String
+  plan              Plan               @relation(fields: [planId], references: [id], onDelete: Restrict)
+  status            SubscriptionStatus
+  currentPeriodEnd  DateTime
+  cancelAtPeriodEnd Boolean            @default(false)
+  provider          String             @default("test")
+  providerRef       String?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  @@index([userId, status])
+}
+
+enum CommissionScope {
+  SERVICE_WELLBEING
+  SERVICE_CLINICAL
+  COURSE
+  EVENT
+}
+
+model CommissionRule {
+  id            String          @id @default(cuid())
+  scope         CommissionScope @unique
+  percentBps    Int             @default(0) // basis points; 1000 = 10%
+  fixedFeePaise Int             @default(0)
+  enabled       Boolean         @default(true)
+  notes         String?         @db.Text
+  updatedAt     DateTime        @updatedAt
+}
+
+model Coupon {
+  id             String    @id @default(cuid())
+  code           String    @unique
+  percentOff     Int?
+  amountOffPaise Int?
+  appliesTo      String    @default("any") // any | plan | course | event
+  maxRedemptions Int?
+  redemptions    Int       @default(0)
+  expiresAt      DateTime?
+  active         Boolean   @default(true)
+  createdAt      DateTime  @default(now())
+}
+
+model TaxSetting {
+  id        String  @id @default(cuid())
+  name      String  @unique // e.g. "GST"
+  rateBps   Int // 1800 = 18%
+  inclusive Boolean @default(true)
+  active    Boolean @default(true)
+}
+
+enum PaymentPurpose {
+  BOOKING
+  SUBSCRIPTION
+  COURSE
+  EVENT
+}
+
+enum PaymentStatus {
+  CREATED
+  PAID
+  FAILED
+  REFUNDED
+  PARTIALLY_REFUNDED
+}
+
+model Payment {
+  id                String         @id @default(cuid())
+  userId            String
+  user              User           @relation(fields: [userId], references: [id], onDelete: Restrict)
+  purpose           PaymentPurpose
+  refId             String // booking id / plan code / course id / event registration id
+  amountPaise       Int
+  discountPaise     Int            @default(0)
+  taxPaise          Int            @default(0)
+  platformFeePaise  Int            @default(0)
+  payeeExpertId     String?
+  currency          String         @default("INR")
+  status            PaymentStatus  @default(CREATED)
+  provider          String // test | razorpay
+  providerOrderId   String?        @unique
+  providerPaymentId String?        @unique
+  idempotencyKey    String         @unique
+  couponCode        String?
+  invoiceNumber     String?        @unique
+  paidAt            DateTime?
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+  refunds           Refund[]
+  ledger            LedgerEntry[]
+
+  @@index([userId, createdAt])
+  @@index([purpose, refId])
+}
+
+model Refund {
+  id             String   @id @default(cuid())
+  paymentId      String
+  payment        Payment  @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  amountPaise    Int
+  reason         String
+  status         String   @default("processed") // processed | pending | failed
+  approvedBy     String?
+  idempotencyKey String   @unique
+  createdAt      DateTime @default(now())
+}
+
+model LedgerEntry {
+  id          String   @id @default(cuid())
+  paymentId   String?
+  payment     Payment? @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  account     String // customer_cash | platform_revenue | expert_payable:<id> | tax_payable | refunds
+  amountPaise Int // positive = debit, negative = credit; every posting sums to zero
+  memo        String
+  createdAt   DateTime @default(now())
+
+  @@index([account])
+  @@index([paymentId])
+}
+
+enum PayoutStatus {
+  PENDING
+  APPROVED
+  PAID
+  FAILED
+}
+
+model Payout {
+  id          String        @id @default(cuid())
+  expertId    String
+  expert      ExpertProfile @relation(fields: [expertId], references: [id], onDelete: Restrict)
+  amountPaise Int
+  periodStart DateTime
+  periodEnd   DateTime
+  status      PayoutStatus  @default(PENDING)
+  approvedBy  String?
+  reference   String?
+  createdAt   DateTime      @default(now())
+
+  @@index([expertId, status])
+}
+
+model InvoiceCounter {
+  id    String @id // e.g. "TOH-2026"
+  value Int    @default(0)
+}
+
+// ---------------------------------------------------------------------------
+// Temple Studios — content
+// ---------------------------------------------------------------------------
+
+enum ContentType {
+  ARTICLE
+  VIDEO
+  SHORT
+  PODCAST
+  AUDIO
+  SLEEP_STORY
+  CAROUSEL
+  VISUAL_GUIDE
+  RESEARCH_EXPLAINER
+  RESOURCE
+  LIVE_RECORDING
+}
+
+enum ContentStatus {
+  DRAFT
+  IN_REVIEW
+  CHANGES_REQUESTED
+  SCHEDULED
+  PUBLISHED
+  ARCHIVED
+}
+
+model ContentItem {
+  id           String         @id @default(cuid())
+  slug         String         @unique
+  type         ContentType
+  imprint      String // temple_talks | temple_originals | temple_moments | temple_audio | temple_editorial | temple_live
+  title        String
+  summary      String         @db.Text
+  body         String?        @db.Text // markdown (articles, explainers)
+  slides       Json? // carousel: [{ heading, text }]
+  mediaUrl     String?
+  thumbnailUrl String?
+  durationSec  Int?
+  transcript   String?        @db.Text
+  captionsUrl  String?
+  chapters     Json? // [{ at, title }]
+  topics       String[]       @default([])
+  status       ContentStatus  @default(DRAFT)
+  publishAt    DateTime?
+  premium      Boolean        @default(false)
+  rightsHolder String
+  license      String // original | licensed | cc-by | ...
+  rightsNotes  String?        @db.Text
+  reviewNotes  String?        @db.Text
+  reviewerId   String?
+  authorId     String
+  author       User           @relation("contentAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+  expertId     String?
+  expert       ExpertProfile? @relation(fields: [expertId], references: [id], onDelete: SetNull)
+  views        Int            @default(0)
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  techniques ContentTechnique[]
+  playback   PlaybackProgress[]
+  variants   DistributionVariant[]
+  posts      Post[]
+
+  @@index([status, publishAt])
+  @@index([type, status])
+}
+
+model ContentTechnique {
+  contentId   String
+  techniqueId String
+  content     ContentItem @relation(fields: [contentId], references: [id], onDelete: Cascade)
+  technique   Technique   @relation(fields: [techniqueId], references: [id], onDelete: Cascade)
+
+  @@id([contentId, techniqueId])
+}
+
+model PlaybackProgress {
+  id          String      @id @default(cuid())
+  userId      String
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  contentId   String
+  content     ContentItem @relation(fields: [contentId], references: [id], onDelete: Cascade)
+  positionSec Int         @default(0)
+  completed   Boolean     @default(false)
+  bookmarks   Json        @default("[]")
+  updatedAt   DateTime    @updatedAt
+
+  @@unique([userId, contentId])
+}
+
+// ---------------------------------------------------------------------------
+// Distribution workspace
+// ---------------------------------------------------------------------------
+
+model Campaign {
+  id          String                @id @default(cuid())
+  name        String
+  goal        String?
+  utmCampaign String
+  startsAt    DateTime?
+  endsAt      DateTime?
+  createdAt   DateTime              @default(now())
+  variants    DistributionVariant[]
+}
+
+model DistributionVariant {
+  id           String      @id @default(cuid())
+  contentId    String
+  content      ContentItem @relation(fields: [contentId], references: [id], onDelete: Cascade)
+  campaignId   String?
+  campaign     Campaign?   @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  channel      String // instagram | youtube | youtube_shorts | spotify | linkedin | pinterest | whatsapp | x
+  format       String // reel | post | carousel | short | episode | article | status
+  caption      String      @db.Text
+  hashtags     String[]    @default([])
+  scheduledFor DateTime?
+  status       String      @default("draft") // draft | approved | scheduled | exported | published
+  approvedBy   String?
+  utmUrl       String
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  @@index([channel, status])
+}
+
+// ---------------------------------------------------------------------------
+// Temple Commons — community
+// ---------------------------------------------------------------------------
+
+model Community {
+  id          String            @id @default(cuid())
+  slug        String            @unique
+  name        String
+  description String            @db.Text
+  rules       String            @db.Text
+  topic       String
+  createdAt   DateTime          @default(now())
+  members     CommunityMember[]
+  posts       Post[]
+}
+
+model CommunityMember {
+  communityId String
+  userId      String
+  role        String    @default("member") // member | host
+  community   Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  joinedAt    DateTime  @default(now())
+
+  @@id([communityId, userId])
+}
+
+enum PostKind {
+  TEXT
+  IMAGE
+  VIDEO
+  AUDIO
+  CAROUSEL
+  SHARE
+  QUESTION
+}
+
+enum PostStatus {
+  VISIBLE
+  PENDING_REVIEW
+  HIDDEN
+  REMOVED
+}
+
+model Post {
+  id              String       @id @default(cuid())
+  authorId        String
+  author          User         @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  communityId     String?
+  community       Community?   @relation(fields: [communityId], references: [id], onDelete: SetNull)
+  kind            PostKind     @default(TEXT)
+  body            String       @db.Text
+  mediaUrls       String[]     @default([])
+  slides          Json?
+  topics          String[]     @default([])
+  sharedContentId String?
+  sharedContent   ContentItem? @relation(fields: [sharedContentId], references: [id], onDelete: SetNull)
+  status          PostStatus   @default(VISIBLE)
+  moderationNote  String?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+  comments        Comment[]
+  reactions       Reaction[]
+
+  @@index([status, createdAt])
+  @@index([authorId, createdAt])
+  @@index([communityId, createdAt])
+}
+
+model Comment {
+  id        String     @id @default(cuid())
+  postId    String
+  post      Post       @relation(fields: [postId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    User       @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  body      String     @db.Text
+  status    PostStatus @default(VISIBLE)
+  createdAt DateTime   @default(now())
+
+  @@index([postId, createdAt])
+}
+
+model Reaction {
+  postId    String
+  userId    String
+  kind      String   @default("grateful") // grateful | insightful | support
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([postId, userId])
+}
+
+enum ReportStatus {
+  OPEN
+  ACTIONED
+  DISMISSED
+  APPEALED
+  APPEAL_UPHELD
+  APPEAL_DENIED
+}
+
+model Report {
+  id          String       @id @default(cuid())
+  reporterId  String
+  reporter    User         @relation("reportsFiled", fields: [reporterId], references: [id], onDelete: Cascade)
+  targetType  String // post | comment | user | expert | review | content
+  targetId    String
+  reason      String // misinformation | harassment | fraud | miracle_claim | spam | other
+  details     String?      @db.Text
+  status      ReportStatus @default(OPEN)
+  resolution  String?      @db.Text
+  moderatorId String?
+  appealText  String?      @db.Text
+  createdAt   DateTime     @default(now())
+  resolvedAt  DateTime?
+
+  @@index([status, createdAt])
+  @@index([targetType, targetId])
+}
+
+model UserBlock {
+  blockerId String
+  blockedId String
+  mute      Boolean  @default(false) // true = mute (hide), false = block (hide + prevent interaction)
+  blocker   User     @relation("blocker", fields: [blockerId], references: [id], onDelete: Cascade)
+  blocked   User     @relation("blocked", fields: [blockedId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([blockerId, blockedId])
+}
+
+// ---------------------------------------------------------------------------
+// Temple Academy
+// ---------------------------------------------------------------------------
+
+enum CourseStatus {
+  DRAFT
+  IN_REVIEW
+  PUBLISHED
+  ARCHIVED
+}
+
+model Course {
+  id                 String             @id @default(cuid())
+  slug               String             @unique
+  title              String
+  subtitle           String
+  description        String             @db.Text
+  level              String             @default("beginner")
+  format             String             @default("self_paced") // self_paced | cohort | live
+  pricePaise         Int                @default(0)
+  status             CourseStatus       @default(DRAFT)
+  certificateEnabled Boolean            @default(true)
+  instructorId       String?
+  instructor         ExpertProfile?     @relation(fields: [instructorId], references: [id], onDelete: SetNull)
+  authorName         String             @default("Temple of Healing editorial")
+  techniqueId        String?
+  technique          Technique?         @relation(fields: [techniqueId], references: [id], onDelete: SetNull)
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+  modules            CourseModule[]
+  enrollments        CourseEnrollment[]
+}
+
+model CourseModule {
+  id       String   @id @default(cuid())
+  courseId String
+  course   Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  order    Int
+  title    String
+  lessons  Lesson[]
+
+  @@unique([courseId, order])
+}
+
+model Lesson {
+  id           String           @id @default(cuid())
+  moduleId     String
+  module       CourseModule     @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  order        Int
+  title        String
+  kind         String // reading | video | audio | practice | quiz | assignment
+  body         String?          @db.Text
+  mediaUrl     String?
+  practiceSlug String?
+  quiz         Json? // [{ q, options[], answer }]
+  durationMin  Int              @default(5)
+  required     Boolean          @default(true)
+  progress     LessonProgress[]
+
+  @@unique([moduleId, order])
+}
+
+model CourseEnrollment {
+  id                String           @id @default(cuid())
+  courseId          String
+  course            Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  userId            String
+  user              User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  paymentId         String?
+  enrolledAt        DateTime         @default(now())
+  completedAt       DateTime?
+  certificateSerial String?          @unique
+  rating            Int?
+  reviewBody        String?          @db.Text
+  progress          LessonProgress[]
+
+  @@unique([courseId, userId])
+}
+
+model LessonProgress {
+  enrollmentId String
+  lessonId     String
+  enrollment   CourseEnrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  lesson       Lesson           @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  completedAt  DateTime         @default(now())
+  quizScore    Int?
+
+  @@id([enrollmentId, lessonId])
+}
+
+// ---------------------------------------------------------------------------
+// Temple Experiences — events
+// ---------------------------------------------------------------------------
+
+enum EventFormat {
+  ONLINE
+  IN_PERSON
+  HYBRID
+}
+
+enum EventStatus {
+  DRAFT
+  IN_REVIEW
+  PUBLISHED
+  CANCELLED
+  COMPLETED
+}
+
+model Event {
+  id                 String              @id @default(cuid())
+  slug               String              @unique
+  title              String
+  summary            String              @db.Text
+  description        String              @db.Text
+  kind               String // workshop | masterclass | group_meditation | yoga | webinar | discussion | retreat
+  format             EventFormat
+  startsAt           DateTime
+  endsAt             DateTime
+  venue              String?
+  city               String?
+  onlineRoom         String?
+  capacity           Int
+  pricePaise         Int                 @default(0)
+  status             EventStatus         @default(DRAFT)
+  organizerId        String?
+  organizer          ExpertProfile?      @relation(fields: [organizerId], references: [id], onDelete: SetNull)
+  organizerName      String              @default("Temple of Healing")
+  recordingContentId String?
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  registrations      EventRegistration[]
+
+  @@index([status, startsAt])
+}
+
+enum RegistrationStatus {
+  PENDING_PAYMENT
+  CONFIRMED
+  WAITLISTED
+  CANCELLED
+  ATTENDED
+}
+
+model EventRegistration {
+  id             String             @id @default(cuid())
+  eventId        String
+  event          Event              @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  status         RegistrationStatus
+  paymentId      String?
+  feedbackRating Int?
+  feedback       String?            @db.Text
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+
+  @@unique([eventId, userId])
+  @@index([eventId, status])
 }

@@ -3,6 +3,8 @@ import importReport from "../content/generated/import-report.json" with { type: 
 import { CATEGORY_EXPECTED_COUNTS } from "../content/schema/technique";
 import { applyTechniqueImport } from "../src/lib/content/apply-import";
 import { prisma } from "../src/lib/prisma";
+import { seedEcosystem, seedEvidenceProposals } from "./seed-ecosystem";
+import { rebuildKnowledgeBase } from "../src/lib/ai/knowledge";
 
 async function main() {
   if (importReport.status !== "PASSED") {
@@ -19,6 +21,12 @@ async function main() {
   const counts = await prisma.technique.groupBy({ by: ["category"], _count: true });
   console.log(`Seeded ${count} techniques. Category counts:`, counts);
   console.log(`Expected: ${JSON.stringify(CATEGORY_EXPECTED_COUNTS)}`);
+  const demo = process.env.SEED_DEMO !== "false";
+  console.log(`Seeding ecosystem (demonstration records: ${demo ? "yes" : "no"})...`);
+  await seedEcosystem(prisma, { demo });
+  await seedEvidenceProposals(prisma);
+  const chunks = await rebuildKnowledgeBase();
+  console.log(`Knowledge base: ${chunks} reviewed chunks.`);
   console.log("Done.");
 }
 
