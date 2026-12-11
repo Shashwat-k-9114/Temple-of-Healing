@@ -1281,6 +1281,7 @@ enum PaymentPurpose {
 
 enum PaymentStatus {
   CREATED
+  AWAITING_VERIFICATION // direct UPI: payer submitted a UTR; finance must match it to the bank statement
   PAID
   FAILED
   REFUNDED
@@ -1300,13 +1301,19 @@ model Payment {
   payeeExpertId     String?
   currency          String         @default("INR")
   status            PaymentStatus  @default(CREATED)
-  provider          String // test | razorpay
+  provider          String // test | razorpay | upi
   providerOrderId   String?        @unique
   providerPaymentId String?        @unique
   idempotencyKey    String         @unique
   couponCode        String?
   invoiceNumber     String?        @unique
   paidAt            DateTime?
+  // Direct UPI (zero-fee) payments are verified by a person against the bank statement.
+  upiUtr            String?        @unique // 12-digit UPI transaction reference submitted by the payer; unique so one bank transfer can't settle two orders
+  utrSubmittedAt    DateTime?
+  verifiedById      String?
+  verifiedAt        DateTime?
+  verificationNote  String?
   createdAt         DateTime       @default(now())
   updatedAt         DateTime       @updatedAt
   refunds           Refund[]
@@ -1314,18 +1321,23 @@ model Payment {
 
   @@index([userId, createdAt])
   @@index([purpose, refId])
+  @@index([status, utrSubmittedAt])
 }
 
 model Refund {
-  id             String   @id @default(cuid())
-  paymentId      String
-  payment        Payment  @relation(fields: [paymentId], references: [id], onDelete: Restrict)
-  amountPaise    Int
-  reason         String
-  status         String   @default("processed") // processed | pending | failed
-  approvedBy     String?
-  idempotencyKey String   @unique
-  createdAt      DateTime @default(now())
+  id              String    @id @default(cuid())
+  paymentId       String
+  payment         Payment   @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  amountPaise     Int
+  reason          String
+  status          String    @default("processed") // processed | pending | failed
+  approvedBy      String?
+  idempotencyKey  String    @unique
+  // Direct-UPI refunds can't be pushed through an API: staff send the money back and record it here.
+  manualSettledAt DateTime?
+  manualSettledBy String?
+  manualReference String?
+  createdAt       DateTime  @default(now())
 }
 
 model LedgerEntry {

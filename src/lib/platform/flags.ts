@@ -12,6 +12,8 @@ export const FLAG_DEFAULTS = {
   clinical_percentage_commission: { enabled: false, description: "Allow % commissions on regulated healthcare consultations. Keep OFF unless approved under applicable professional rules." },
   commons_posting: { enabled: true, description: "Allow signed-in members to post in Temple Commons." },
   expert_applications: { enabled: true, description: "Accept new expert applications." },
+  payments_upi_direct: { enabled: false, description: "Offer zero-fee direct UPI to the platform's own UPI ID (UPI_PAYEE_VPA). Real money; each payment is confirmed by finance against the bank statement." },
+  upi_direct_marketplace: { enabled: false, description: "Also use direct UPI for sales made on behalf of experts (bookings, expert courses/events). Collecting for third parties may need RBI payment-aggregator authorisation — get legal advice first." },
   social_publishing_api: { enabled: false, description: "Publish to external social platforms via API (requires per-platform credentials). When off, variants are prepared and exported." },
 } as const;
 
@@ -29,6 +31,7 @@ export const SETTING_DEFAULTS = {
   ai_daily_message_limit_free: 20,
   ai_daily_message_limit_plus: 100,
   ai_monthly_budget_micros: 50_000_000, // $50 safety ceiling; requests stop past it
+  upi_verification_hold_hours: 24, // how long a booking stays reserved while a submitted UPI payment is being verified
 } as const;
 
 export type SettingKey = keyof typeof SETTING_DEFAULTS;

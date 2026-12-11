@@ -2,7 +2,8 @@ import { randomBytes } from "node:crypto";
 import type { Prisma, PaymentPurpose, CommissionScope } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { marketplaceSplit, platformSaleSplit, proportionalRefund, applyCoupon, type Split } from "@/lib/commerce/pricing";
-import { providerFor } from "@/lib/commerce/providers";
+import { providerFor, razorpayConfigured, RazorpayProvider, TestPaymentProvider, UpiDirectProvider, type PaymentProvider } from "@/lib/commerce/providers";
+import { upiConfigured } from "@/lib/commerce/upi";
 import { isEnabled } from "@/lib/platform/flags";
 
 type Tx = Prisma.TransactionClient;
@@ -41,6 +42,21 @@ export interface CreatePaymentInput {
 }
 
 /**
+ * Razorpay when live payments are approved and configured; otherwise direct
+ * UPI when that is approved and configured (and, for sales made on behalf of
+ * an expert, separately approved); otherwise the test provider.
+ */
+export async function chooseProvider(onBehalfOfExpert: boolean): Promise<PaymentProvider> {
+  if ((await isEnabled("payments_live")) && razorpayConfigured()) {
+    return new RazorpayProvider(process.env.RAZORPAY_KEY_ID!, process.env.RAZORPAY_KEY_SECRET!);
+  }
+  if ((await isEnabled("payments_upi_direct")) && upiConfigured() && (!onBehalfOfExpert || (await isEnabled("upi_direct_marketplace")))) {
+    return new UpiDirectProvider();
+  }
+  return new TestPaymentProvider();
+}
+
+/**
  * Creates (or returns the existing) payment for an idempotency key. Calling
  * this twice with the same key never creates two payments or two orders.
  */
@@ -51,8 +67,7 @@ export async function createPayment(input: CreatePaymentInput) {
     return existing;
   }
 
-  const live = await isEnabled("payments_live");
-  const provider = providerFor(live);
+  const provider = await chooseProvider(Boolean(input.payeeExpertId));
 
   const payment = await prisma.$transaction(async (tx) => {
     let discount = 0;
@@ -140,7 +155,7 @@ export async function markPaymentPaid(paymentId: string, providerPaymentId: stri
     if (locked.length === 0) throw new PaymentError("Payment not found.");
     const payment = await tx.payment.findUniqueOrThrow({ where: { id: paymentId } });
     if (payment.status === "PAID") return { payment, alreadyPaid: true };
-    if (payment.status !== "CREATED") throw new PaymentError(`Payment is ${payment.status.toLowerCase()}.`);
+    if (payment.status !== "CREATED" && payment.status !== "AWAITING_VERIFICATION") throw new PaymentError(`Payment is ${payment.status.toLowerCase().replace("_", " ")}.`);
 
     const invoiceNumber = await nextInvoiceNumber(tx);
     const updated = await tx.payment.update({
@@ -229,7 +244,15 @@ export async function refundPayment(params: { paymentId: string; amountPaise?: n
 
   return prisma.$transaction(async (tx) => {
     const refund = await tx.refund.create({
-      data: { paymentId: payment.id, amountPaise: amount, reason: params.reason, approvedBy: params.approvedBy, idempotencyKey: params.idempotencyKey },
+      data: {
+        paymentId: payment.id,
+        amountPaise: amount,
+        reason: params.reason,
+        approvedBy: params.approvedBy,
+        idempotencyKey: params.idempotencyKey,
+        // Direct-UPI money has to be sent back by a person; it stays "pending" until they record it.
+        status: payment.provider === "upi" ? "pending" : "processed",
+      },
     });
     const part = proportionalRefund(splitOf(payment), amount);
     await postLedger(tx, payment.id, part, payment.payeeExpertId, -1, `refund ${refund.id}`);

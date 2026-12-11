@@ -7,6 +7,9 @@ import { formatINR } from "@/lib/commerce/money";
 import { confirmTestPayment } from "@/lib/actions/experts";
 import { Container, Notice } from "@/components/ui/kit";
 import { RazorpayCheckout } from "./razorpay-checkout";
+import { UpiCheckout } from "./upi-checkout";
+import QRCode from "qrcode";
+import { upiPayee, upiPayUri, upiReference } from "@/lib/commerce/upi";
 
 export const metadata: Metadata = { title: "Checkout" };
 export const dynamic = "force-dynamic";
@@ -74,7 +77,11 @@ export default async function CheckoutPage({ params }: { params: Promise<{ payme
         )}
       </dl>
 
-      {info.expired ? (
+      {payment.provider === "upi" ? (
+        <div className="mt-8">
+          <UpiSection payment={payment} title={info.title} expired={info.expired} back={info.back} holdExpiresAt={info.holdExpiresAt} />
+        </div>
+      ) : info.expired ? (
         <div className="mt-8">
           <Notice tone="caution" title="This hold has expired">
             The time was released so others could book it. Nothing was charged.{" "}
@@ -105,5 +112,54 @@ export default async function CheckoutPage({ params }: { params: Promise<{ payme
         Refunds follow our cancellation policy: consultations cancelled more than 24 hours ahead are refunded in full; cancellations by the professional are always refunded. <Link className="underline" href="/terms">Terms</Link>
       </p>
     </Container>
+  );
+}
+
+async function UpiSection({ payment, title, expired, back, holdExpiresAt }: { payment: { id: string; status: string; amountPaise: number; upiUtr: string | null; verificationNote: string | null }; title: string; expired: boolean; back: string; holdExpiresAt: Date | null }) {
+  const reference = upiReference(payment.id);
+  if (payment.status === "AWAITING_VERIFICATION") {
+    return (
+      <Notice tone="info" title="We're checking your payment">
+        You told us UTR <span className="tabular-nums">{payment.upiUtr}</span> for reference {reference}. A member of our finance team matches every UPI payment against the bank statement — usually within a few hours, at most one working day. {holdExpiresAt ? "Your time stays reserved meanwhile. " : ""}You&apos;ll get a notification as soon as it&apos;s confirmed.
+      </Notice>
+    );
+  }
+  if (payment.status === "FAILED") {
+    return (
+      <Notice tone="caution" title="We couldn't confirm this UPI payment">
+        {payment.verificationNote ?? "No matching credit was found."} If money left your account, <Link href="/support" className="underline">contact support</Link> with your UTR and we&apos;ll put it right.{" "}
+        <Link href={back} className="underline">
+          Start again
+        </Link>
+        .
+      </Notice>
+    );
+  }
+  if (expired) {
+    return (
+      <Notice tone="caution" title="This hold has expired">
+        The time was released so others could book it. Please don&apos;t pay for this order.{" "}
+        <Link href={back} className="underline">
+          Choose another time
+        </Link>
+        .
+      </Notice>
+    );
+  }
+  const payee = upiPayee();
+  if (!payee) {
+    return (
+      <Notice tone="caution" title="UPI payments are paused">
+        We can&apos;t take UPI payments right now. Please try again later — nothing has been charged.
+      </Notice>
+    );
+  }
+  const payUri = upiPayUri({ payee, amountPaise: payment.amountPaise, reference, note: `${reference} ${title}` });
+  const qrSvg = await QRCode.toString(payUri, { type: "svg", margin: 1, errorCorrectionLevel: "M", color: { dark: "#151E19", light: "#F3EEE4" } });
+  return (
+    <>
+      {holdExpiresAt && <p className="mb-6 text-sm text-[var(--atmo-muted)]">This time is held for you until {holdExpiresAt.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" })} IST. Once you send the transaction ID it stays held while we check.</p>}
+      <UpiCheckout paymentId={payment.id} payUri={payUri} qrSvg={qrSvg} vpa={payee.vpa} payeeName={payee.name} amountLabel={formatINR(payment.amountPaise)} reference={reference} />
+    </>
   );
 }

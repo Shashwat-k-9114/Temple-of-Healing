@@ -47,6 +47,20 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
           <Notice title="You're booked.">We&apos;ve added this to your Today page. You can join from here up to 15 minutes before it begins.</Notice>
         </div>
       )}
+      {b.status === "PENDING_PAYMENT" && payment && (
+        <div className="mt-6">
+          {payment.status === "AWAITING_VERIFICATION" ? (
+            <Notice title="Payment being checked">Your time is reserved while our finance team matches your UPI payment with the bank statement. You&apos;ll be notified when it&apos;s confirmed.</Notice>
+          ) : (
+            <Notice tone="caution" title="Waiting for payment">
+              <Link href={`/checkout/${payment.id}`} className="underline">
+                Complete payment
+              </Link>{" "}
+              to confirm this time.
+            </Notice>
+          )}
+        </div>
+      )}
       {b.expert.isDemo && (
         <div className="mt-6">
           <Notice tone="demo">Demonstration booking — no real consultation will take place.</Notice>

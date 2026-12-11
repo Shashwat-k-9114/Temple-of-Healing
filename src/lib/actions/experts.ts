@@ -264,6 +264,10 @@ export async function requestBooking(input: unknown): Promise<{ ok: true; next: 
       await markPaymentPaid(payment.id, null);
       return { ok: true, next: `/bookings/${booking.id}?confirmed=1` };
     }
+    if (payment.provider === "upi") {
+      // Paying from a UPI app and copying the reference takes longer than a card checkout.
+      await prisma.booking.updateMany({ where: { id: booking.id, status: "PENDING_PAYMENT" }, data: { holdExpiresAt: new Date(Date.now() + 30 * 60_000) } });
+    }
     return { ok: true, next: `/checkout/${payment.id}` };
   } catch (e) {
     if (e instanceof BookingError || e instanceof PaymentError) return { ok: false, error: e.message };

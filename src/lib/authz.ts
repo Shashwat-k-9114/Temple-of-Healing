@@ -27,6 +27,7 @@ export type Permission =
   | "moderation.appeals"
   | "finance.view"
   | "finance.refund"
+  | "finance.verify_payments"
   | "finance.payouts"
   | "finance.plans"
   | "support.tickets"
@@ -51,7 +52,7 @@ const ROLE_PERMISSIONS: Record<StaffRole, Permission[]> = {
   ],
   MODERATOR: ["admin.access", "moderation.act", "moderation.appeals"],
   VERIFIER: ["admin.access", "experts.verify", "experts.suspend"],
-  FINANCE: ["admin.access", "finance.view", "finance.refund", "finance.payouts", "finance.plans"],
+  FINANCE: ["admin.access", "finance.view", "finance.refund", "finance.verify_payments", "finance.payouts", "finance.plans"],
   SUPPORT: ["admin.access", "support.tickets", "users.view"],
   AI_ADMIN: ["admin.access", "ai.configure", "ai.evaluate"],
   EVENTS: ["admin.access", "events.manage", "courses.review"],

@@ -11,6 +11,10 @@ import { createHmac, timingSafeEqual } from "node:crypto";
  *   RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET are set AND the `payments_live`
  *   feature flag is switched on by a super-administrator. Nothing in this
  *   codebase turns that flag on automatically.
+ * - `upi`: zero-fee direct UPI to the platform's own UPI ID (see upi.ts).
+ *   Real money, verified by a finance team member against the bank
+ *   statement. Selected only when UPI_PAYEE_VPA/NAME are set AND the
+ *   `payments_upi_direct` flag is on.
  */
 export interface CreateOrderInput {
   amountPaise: number;
@@ -21,11 +25,11 @@ export interface CreateOrderInput {
 
 export interface CreatedOrder {
   providerOrderId: string;
-  checkout: { kind: "test" } | { kind: "razorpay"; keyId: string; orderId: string; amount: number; currency: string };
+  checkout: { kind: "test" } | { kind: "upi" } | { kind: "razorpay"; keyId: string; orderId: string; amount: number; currency: string };
 }
 
 export interface PaymentProvider {
-  readonly name: "test" | "razorpay";
+  readonly name: "test" | "razorpay" | "upi";
   createOrder(input: CreateOrderInput): Promise<CreatedOrder>;
   verifyCheckoutSignature(params: { orderId: string; paymentId: string; signature: string }): boolean;
   refund(params: { providerPaymentId: string; amountPaise: number }): Promise<{ ok: boolean; reference?: string }>;
@@ -42,6 +46,21 @@ export class TestPaymentProvider implements PaymentProvider {
   }
   async refund(): Promise<{ ok: boolean; reference?: string }> {
     return { ok: true, reference: `test_refund_${Date.now()}` };
+  }
+}
+
+export class UpiDirectProvider implements PaymentProvider {
+  readonly name = "upi" as const;
+  async createOrder(input: CreateOrderInput): Promise<CreatedOrder> {
+    return { providerOrderId: `upi_order_${input.receipt}`, checkout: { kind: "upi" } };
+  }
+  verifyCheckoutSignature(): boolean {
+    // There is no signature: direct UPI payments are confirmed only by a person checking the bank statement.
+    return false;
+  }
+  async refund(): Promise<{ ok: boolean; reference?: string }> {
+    // No API can push money back: the refund is recorded and staff send it manually.
+    return { ok: true, reference: "manual" };
   }
 }
 

@@ -26,7 +26,11 @@ export default async function AdminFinance() {
   const paidWithoutLedger = await prisma.payment.count({ where: { status: { in: ["PAID", "REFUNDED", "PARTIALLY_REFUNDED"] }, amountPaise: { gt: 0 }, ledger: { none: {} } } });
   return (
     <div className="space-y-12">
-      <AdminTitle eyebrow="Commerce" title="Payments, ledger & payouts" />
+      <AdminTitle eyebrow="Commerce" title="Payments, ledger & payouts">
+        <Link href="/admin/finance/upi" className="btn btn-outline btn-sm">
+          UPI verification
+        </Link>
+      </AdminTitle>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Stat label="Collected (gross, net of refunds)" value={formatINR(bal("customer_cash"))} />
         <Stat label="Platform revenue" value={formatINR(-bal("platform_revenue"))} />

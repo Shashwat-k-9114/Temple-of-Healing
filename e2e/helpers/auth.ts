@@ -40,3 +40,7 @@ export function promoteToAdmin(email: string): void {
 export function grantStaffRole(email: string, role: string): void {
   execSync(`npx tsx scripts/grant-staff-role.ts ${email} ${role}`, { cwd: process.cwd(), stdio: "pipe" });
 }
+
+export function setFlag(key: string, on: boolean): void {
+  execSync(`npx tsx scripts/set-flag.ts ${key} ${on ? "on" : "off"}`, { cwd: process.cwd(), stdio: "pipe" });
+}

@@ -9,7 +9,7 @@ const SECTIONS: { title: string; links: [string, string, Permission][] }[] = [
   { title: "Editorial", links: [["/admin/wisdom", "Wisdom & evidence", "evidence.review"], ["/admin/sanctuary", "Sanctuary practices", "practices.edit"], ["/admin/journeys", "Journeys", "journeys.edit"], ["/admin/content", "Studios review", "content.review"], ["/admin/distribution", "Distribution", "distribution.manage"], ["/admin/import", "Content import", "techniques.edit"]] },
   { title: "Programmes", links: [["/admin/academy", "Academy review", "courses.review"], ["/admin/events", "Events review", "events.manage"]] },
   { title: "Community", links: [["/admin/moderation", "Moderation & appeals", "moderation.act"], ["/admin/communities", "Communities", "moderation.act"]] },
-  { title: "Commerce", links: [["/admin/finance", "Payments & payouts", "finance.view"], ["/admin/plans", "Plans, fees & coupons", "finance.plans"], ["/admin/bookings", "Bookings", "finance.view"]] },
+  { title: "Commerce", links: [["/admin/finance", "Payments & payouts", "finance.view"], ["/admin/finance/upi", "UPI verification", "finance.view"], ["/admin/plans", "Plans, fees & coupons", "finance.plans"], ["/admin/bookings", "Bookings", "finance.view"]] },
   { title: "Intelligence", links: [["/admin/ai", "Temple Guide AI", "ai.configure"]] },
   { title: "Platform", links: [["/admin/settings", "Flags, settings & incidents", "platform.settings"], ["/admin/audit", "Audit log", "audit.view"]] },
 ];
