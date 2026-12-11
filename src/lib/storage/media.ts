@@ -37,7 +37,13 @@ const MIME_EXTENSIONS: Record<string, string> = {
   "image/jpeg": "jpg",
   "image/png": "png",
   "image/webp": "webp",
+  "application/pdf": "pdf",
 };
+
+/** MediaRecorder reports types like "audio/webm;codecs=opus"; compare on the base type. */
+export function baseMimeType(type: string): string {
+  return type.split(";")[0].trim().toLowerCase();
+}
 
 export const ALLOWED_MEDIA_TYPES = new Set(Object.keys(MIME_EXTENSIONS));
 
@@ -98,6 +104,8 @@ function verifyMagicBytesMatchDeclaredType(buffer: Buffer, mimeType: string): bo
       return bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
     case "image/webp":
       return bytes.toString("ascii", 0, 4) === "RIFF" && bytes.toString("ascii", 8, 12) === "WEBP";
+    case "application/pdf":
+      return bytes.toString("ascii", 0, 5) === "%PDF-";
     default:
       return true; // no cheap, reliable signature for this type — skip rather than false-reject
   }
@@ -114,7 +122,8 @@ export async function storeMedia(userId: string, file: File): Promise<StoredMedi
   if (!/^[a-z0-9]+$/i.test(userId)) {
     throw new Error("Invalid userId for media storage.");
   }
-  if (!ALLOWED_MEDIA_TYPES.has(file.type)) {
+  const type = baseMimeType(file.type);
+  if (!ALLOWED_MEDIA_TYPES.has(type)) {
     throw new Error(`Unsupported file type: ${file.type}`);
   }
   if (file.size > MAX_UPLOAD_BYTES) {
@@ -125,7 +134,7 @@ export async function storeMedia(userId: string, file: File): Promise<StoredMedi
   }
 
   const buffer = Buffer.from(await file.arrayBuffer());
-  if (!verifyMagicBytesMatchDeclaredType(buffer, file.type)) {
+  if (!verifyMagicBytesMatchDeclaredType(buffer, type)) {
     throw new Error("File contents do not match the declared file type.");
   }
 
@@ -133,13 +142,13 @@ export async function storeMedia(userId: string, file: File): Promise<StoredMedi
   // from the fixed MIME allowlist. Nothing from the client-supplied
   // filename is used, so there's no path-traversal or extension-smuggling
   // surface via the filename.
-  const filename = `${randomUUID()}.${MIME_EXTENSIONS[file.type]}`;
+  const filename = `${randomUUID()}.${MIME_EXTENSIONS[type]}`;
 
   if (hasBlobStorage()) {
     const { put } = await import("@vercel/blob");
     const blob = await put(`media/${userId}/${filename}`, buffer, {
       access: "public",
-      contentType: file.type,
+      contentType: type,
       addRandomSuffix: false,
     });
     // The blob's public URL is never handed to the browser directly — see

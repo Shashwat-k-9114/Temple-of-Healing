@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { readLocalMedia, readBlobMedia } from "@/lib/storage/media";
+import { getViewer, audit } from "@/lib/authz";
 
 export async function GET(_req: Request, { params }: { params: Promise<{ assetId: string }> }) {
   const session = await auth();
@@ -14,7 +15,18 @@ export async function GET(_req: Request, { params }: { params: Promise<{ assetId
   const asset = await prisma.mediaAsset.findUnique({ where: { id: assetId } });
   // Deliberately identical response whether the asset never existed, was
   // deleted, or belongs to a different user — never reveal which case it is.
-  if (!asset || asset.userId !== session.user.id) {
+  let allowed = Boolean(asset && asset.userId === session.user.id);
+  // Credential documents may also be opened by staff with the verification
+  // permission (and only that permission); every such access is audited.
+  // Expert photos are public by design and served elsewhere.
+  if (asset && !allowed && asset.kind === "CREDENTIAL_DOCUMENT") {
+    const viewer = await getViewer();
+    if (viewer?.permissions.has("experts.verify")) {
+      allowed = true;
+      await audit(viewer.id, "credential_document.viewed", "MediaAsset", asset.id);
+    }
+  }
+  if (!asset || !allowed) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
@@ -29,7 +41,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ assetId
       "Content-Type": asset.mimeType,
       "Cache-Control": "private, max-age=0, no-store",
       "X-Content-Type-Options": "nosniff",
-      "Content-Disposition": "inline",
+      "Content-Disposition": asset.mimeType === "application/pdf" ? "attachment" : "inline",
     },
   });
 }

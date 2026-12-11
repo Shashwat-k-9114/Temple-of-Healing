@@ -1785,3 +1785,14 @@ model EventRegistration {
   @@unique([eventId, userId])
   @@index([eventId, status])
 }
+
+// Secure, participants-only messages attached to a consultation booking.
+model ConsultationMessage {
+  id        String   @id @default(cuid())
+  bookingId String
+  senderId  String
+  body      String   @db.Text
+  createdAt DateTime @default(now())
+
+  @@index([bookingId, createdAt])
+}
