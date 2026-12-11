@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { auth } from "@/lib/auth";
+import { getViewer, audit } from "@/lib/authz";
 import { prisma } from "@/lib/prisma";
 import { applyTechniqueImport, type ImportReport } from "@/lib/content/apply-import";
 import { enforceRateLimit } from "@/lib/rate-limit";
@@ -9,9 +10,12 @@ import techniques from "@content/generated/techniques.json";
 import importReport from "@content/generated/import-report.json";
 
 async function requireAdmin() {
+  // Capability-based: super-admins and EDITOR staff hold "techniques.edit".
   const session = await auth();
-  if (!session || session.user.role !== "ADMIN") throw new Error("Admin access required.");
-  return session;
+  if (!session) throw new Error("Admin access required.");
+  const viewer = await getViewer();
+  if (!viewer || !viewer.permissions.has("techniques.edit")) throw new Error("Admin access required.");
+  return { user: { id: viewer.id } };
 }
 
 export async function toggleTechniquePublishState(techniqueId: string) {
@@ -22,6 +26,8 @@ export async function toggleTechniquePublishState(techniqueId: string) {
     where: { id: techniqueId },
     data: { publishState: technique.publishState === "PUBLISHED" ? "DRAFT" : "PUBLISHED" },
   });
+  await prisma.editorialReview.create({ data: { techniqueId, reviewerId: session.user.id, action: technique.publishState === "PUBLISHED" ? "unpublished" : "published" } });
+  await audit(session.user.id, "technique.publish_toggled", "Technique", techniqueId);
   revalidatePath("/admin");
   revalidatePath("/library");
 }

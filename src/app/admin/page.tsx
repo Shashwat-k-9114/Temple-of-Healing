@@ -1,64 +1,74 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
-import { CATEGORY_LABELS } from "@content/schema/technique";
-import { categoryToSlug } from "@/lib/content/techniques";
-import { PublishToggleButton } from "@/components/publish-toggle-button";
+import { requirePermission } from "@/lib/authz";
+import { ledgerBalance } from "@/lib/commerce/payments";
+import { formatINR } from "@/lib/commerce/money";
+import { guideStatus } from "@/lib/ai/pipeline";
+import { razorpayConfigured } from "@/lib/commerce/providers";
+import { isEnabled } from "@/lib/platform/flags";
+import { isMediaUploadEnabled } from "@/lib/storage/media";
+import { Stat } from "@/components/ui/kit";
+import { AdminTitle } from "./ui";
 
-export const metadata: Metadata = { title: "Admin · Content review" };
+export const metadata: Metadata = { title: "Admin" };
+export const dynamic = "force-dynamic";
 
-export default async function AdminPage() {
-  // Authorization is enforced server-side in two places: proxy.ts (route-level
-  // redirect for non-admins) and every admin server action (role re-checked
-  // before any mutation) — this page never trusts the client.
-  const techniques = await prisma.technique.findMany({ orderBy: { sourceSequence: "asc" } });
-  const importCount = await prisma.contentImport.count();
-
+export default async function AdminHome() {
+  const viewer = await requirePermission("admin.access");
+  const week = new Date(Date.now() - 7 * 86_400_000);
+  const [users, newUsers, activePractisers, completed, helpful, pendingExperts, contentReview, openReports, heldPosts, tickets, revenue, subs, aiStatus, paymentsLive, demo] = await Promise.all([
+    prisma.user.count({ where: { deletedAt: null, isDemoUser: false } }),
+    prisma.user.count({ where: { createdAt: { gte: week }, isDemoUser: false } }),
+    prisma.practiceSession.groupBy({ by: ["userId"], where: { startedAt: { gte: week } } }).then((r) => r.length),
+    prisma.practiceSession.count({ where: { completedAt: { gte: week } } }),
+    prisma.practiceSession.aggregate({ where: { helpfulness: { not: null }, startedAt: { gte: new Date(Date.now() - 30 * 86_400_000) } }, _avg: { helpfulness: true }, _count: true }),
+    prisma.expertProfile.count({ where: { status: { in: ["SUBMITTED", "UNDER_REVIEW"] } } }),
+    prisma.contentItem.count({ where: { status: "IN_REVIEW" } }),
+    prisma.report.count({ where: { status: { in: ["OPEN", "APPEALED"] } } }),
+    prisma.post.count({ where: { status: "PENDING_REVIEW" } }),
+    prisma.supportTicket.count({ where: { status: { in: ["OPEN", "PENDING"] } } }),
+    viewer.permissions.has("finance.view") ? ledgerBalance("platform_revenue") : Promise.resolve(null),
+    prisma.subscription.count({ where: { status: "ACTIVE", plan: { pricePaise: { gt: 0 } } } }),
+    guideStatus(),
+    isEnabled("payments_live"),
+    isEnabled("demo_content"),
+  ]);
+  const queues: [string, number, string, boolean][] = [
+    ["Experts awaiting verification", pendingExperts, "/admin/experts", viewer.permissions.has("experts.verify")],
+    ["Studios pieces in review", contentReview, "/admin/content", viewer.permissions.has("content.review")],
+    ["Open reports & appeals", openReports, "/admin/moderation", viewer.permissions.has("moderation.act")],
+    ["Posts held by screening", heldPosts, "/admin/moderation", viewer.permissions.has("moderation.act")],
+    ["Open support tickets", tickets, "/admin/support", viewer.permissions.has("support.tickets")],
+  ];
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
-      <div className="flex items-center justify-between">
+    <div>
+      <AdminTitle eyebrow="Administration" title="Today at the temple" />
+      <p className="mb-8 max-w-3xl text-sm text-[var(--atmo-muted)]">Our primary measure is whether people found practice helpful — by their own account — not time on site.</p>
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <Stat label="Members" value={users} hint={`${newUsers} joined this week`} />
+        <Stat label="People who practised (7 days)" value={activePractisers} hint={`${completed} sessions completed`} />
+        <Stat label="Reported helpfulness (30 days)" value={helpful._avg.helpfulness ? `${helpful._avg.helpfulness.toFixed(1)} / 5` : "—"} hint={`${helpful._count} voluntary ratings`} />
+        <Stat label={revenue === null ? "Paying members" : "Platform revenue (net)"} value={revenue === null ? subs : formatINR(-revenue)} hint={revenue === null ? undefined : `${subs} paying members`} />
+      </div>
+      <section className="mt-10 grid gap-8 xl:grid-cols-2">
         <div>
-          <p className="font-mono text-xs uppercase tracking-[0.2em] text-brass-600">Editorial admin</p>
-          <h1 className="mt-2 font-display text-3xl text-ink-900">Content review</h1>
+          <h2 className="t-heading">Queues</h2>
+          <ul className="mt-4 divide-y hairline border-y hairline">
+            {queues.filter((q) => q[3]).map(([l, n, href]) => (<li key={l}><Link href={href} className="flex justify-between py-3 hover:underline"><span>{l}</span><span className={`font-semibold ${n ? "text-[var(--earth-deep)]" : "text-[var(--atmo-muted)]"}`}>{n}</span></Link></li>))}
+          </ul>
         </div>
-        <Link
-          href="/admin/import"
-          className="btn btn-outline"
-        >
-          Import status ({importCount} run{importCount === 1 ? "" : "s"})
-        </Link>
-      </div>
-
-      <div className="mt-8 overflow-x-auto rounded-lg border border-[var(--color-line)]">
-        <table className="w-full min-w-[640px] text-sm">
-          <thead className="bg-parchment-200 text-left font-mono text-xs uppercase tracking-wide text-ink-500">
-            <tr>
-              <th className="px-4 py-3">#</th>
-              <th className="px-4 py-3">Name</th>
-              <th className="px-4 py-3">Category</th>
-              <th className="px-4 py-3">Source version</th>
-              <th className="px-4 py-3">Status</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[var(--color-line)]">
-            {techniques.map((t) => (
-              <tr key={t.id}>
-                <td className="px-4 py-3 text-ink-400">{t.sourceSequence}</td>
-                <td className="px-4 py-3">
-                  <Link href={`/library/${t.slug}`} className="font-medium text-ink-900 hover:text-brass-600">
-                    {t.name}
-                  </Link>
-                </td>
-                <td className="px-4 py-3 text-ink-500">{CATEGORY_LABELS[categoryToSlug(t.category)]}</td>
-                <td className="px-4 py-3 font-mono text-xs text-ink-400">{t.sourceVersion}</td>
-                <td className="px-4 py-3">
-                  <PublishToggleButton techniqueId={t.id} publishState={t.publishState} />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+        <div>
+          <h2 className="t-heading">System status</h2>
+          <ul className="mt-4 divide-y hairline border-y hairline text-sm">
+            <li className="flex justify-between py-3"><span>Temple Guide AI</span><span>{aiStatus.available ? "Available" : `Unavailable — ${aiStatus.reason?.replace("_", " ")}${aiStatus.missingEnv ? ` (${aiStatus.missingEnv.join(", ")})` : ""}`}</span></li>
+            <li className="flex justify-between py-3"><span>Payments</span><span>{paymentsLive ? (razorpayConfigured() ? "Live (Razorpay)" : "Live flag on, but keys missing → test mode") : "Test mode (no money moves)"}</span></li>
+            <li className="flex justify-between py-3"><span>Media uploads</span><span>{isMediaUploadEnabled() ? (process.env.BLOB_READ_WRITE_TOKEN ? "Vercel Blob" : "Local (development)") : "Disabled — BLOB_READ_WRITE_TOKEN missing"}</span></li>
+            <li className="flex justify-between py-3"><span>Email</span><span>{process.env.EMAIL_SERVER ? "SMTP configured" : "Console links (demo)"}</span></li>
+            <li className="flex justify-between py-3"><span>Demonstration content</span><span>{demo ? "Visible (turn off before launch)" : "Hidden"}</span></li>
+          </ul>
+        </div>
+      </section>
     </div>
   );
 }
