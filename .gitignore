@@ -38,6 +38,9 @@ yarn-error.log*
 # vercel
 .vercel
 
+# local docker port/config overrides (machine-specific, not for other environments)
+docker-compose.override.yml
+
 # local dev media storage (never used in production — see BLOB_READ_WRITE_TOKEN)
 /.local-storage/
 
@@ -51,3 +54,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+.vercel
+.env*
