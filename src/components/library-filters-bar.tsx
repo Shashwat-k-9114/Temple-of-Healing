@@ -1,135 +1,152 @@
 "use client";
 
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
-import { useCallback, useTransition } from "react";
+import { useCallback, useEffect, useState, useTransition } from "react";
 import { CATEGORY_LABELS } from "@content/schema/technique";
 import { TAG_LABELS } from "@/lib/content/tags";
 
 const CATEGORIES = Object.keys(CATEGORY_LABELS) as (keyof typeof CATEGORY_LABELS)[];
+const EVIDENCE = [
+  ["ESTABLISHED", "Research-supported"],
+  ["EMERGING", "Emerging"],
+  ["INCONCLUSIVE", "Inconclusive"],
+  ["TRADITIONAL", "Traditional"],
+  ["UNSUPPORTED", "Claims unsupported"],
+] as const;
 
 export function LibraryFiltersBar({ availableGoals }: { availableGoals: string[] }) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [, startTransition] = useTransition();
+  const [q, setQ] = useState(searchParams.get("q") ?? "");
+  const [showMore, setShowMore] = useState(false);
 
   const setParam = useCallback(
     (key: string, value: string | null) => {
       const params = new URLSearchParams(searchParams.toString());
       if (value) params.set(key, value);
       else params.delete(key);
-      startTransition(() => {
-        router.push(`${pathname}?${params.toString()}`, { scroll: false });
-      });
+      startTransition(() => router.push(`${pathname}?${params.toString()}`, { scroll: false }));
     },
     [pathname, router, searchParams]
   );
 
-  const q = searchParams.get("q") ?? "";
+  useEffect(() => {
+    const id = setTimeout(() => {
+      if ((searchParams.get("q") ?? "") !== q) setParam("q", q || null);
+    }, 250);
+    return () => clearTimeout(id);
+  }, [q, searchParams, setParam]);
+
   const category = searchParams.get("category");
   const touch = searchParams.get("touch");
   const goal = searchParams.get("goal");
+  const evidence = searchParams.get("evidence");
+  const sort = searchParams.get("sort") ?? "name";
 
   const activeChips: { key: string; label: string }[] = [];
   if (category) activeChips.push({ key: "category", label: CATEGORY_LABELS[category as keyof typeof CATEGORY_LABELS] ?? category });
+  if (evidence) activeChips.push({ key: "evidence", label: EVIDENCE.find(([k]) => k === evidence)?.[1] ?? evidence });
   if (touch) activeChips.push({ key: "touch", label: touch === "hands-on" ? "Hands-on" : "No touch" });
   if (goal) activeChips.push({ key: "goal", label: TAG_LABELS[goal] ?? goal });
   if (q) activeChips.push({ key: "q", label: `“${q}”` });
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+    <div className="space-y-5">
+      <div>
         <label htmlFor="library-search" className="sr-only">
           Search techniques
         </label>
-        <input
-          id="library-search"
-          type="search"
-          defaultValue={q}
-          placeholder="Search by name, origin, or description…"
-          className="w-full rounded-md border border-[var(--color-line)] bg-parchment-50 px-4 py-2 text-sm text-ink-700 placeholder:text-ink-400 focus:border-brass-500 sm:max-w-sm"
-          onChange={(e) => setParam("q", e.target.value || null)}
-        />
-
-        <div role="tablist" aria-label="Filter by category" className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={!category}
-            onClick={() => setParam("category", null)}
-            className={`rounded-full px-3 py-1.5 text-xs font-mono uppercase tracking-wide transition-colors ${
-              !category ? "bg-ink-900 text-parchment-50" : "bg-parchment-200 text-ink-700 hover:bg-parchment-300"
-            }`}
-          >
-            All
-          </button>
-          {CATEGORIES.map((cat) => (
-            <button
-              key={cat}
-              type="button"
-              role="tab"
-              aria-selected={category === cat}
-              onClick={() => setParam("category", category === cat ? null : cat)}
-              className={`rounded-full px-3 py-1.5 text-xs font-mono uppercase tracking-wide transition-colors ${
-                category === cat ? "bg-ink-900 text-parchment-50" : "bg-parchment-200 text-ink-700 hover:bg-parchment-300"
-              }`}
-            >
-              {CATEGORY_LABELS[cat]}
-            </button>
-          ))}
-        </div>
+        <input id="library-search" type="search" value={q} placeholder="Search by name, origin, or description…" className="field max-w-xl" onChange={(e) => setQ(e.target.value)} />
       </div>
 
-      <div className="flex flex-wrap items-center gap-3 text-sm">
-        <label className="flex items-center gap-2 text-ink-500">
-          Touch:
-          <select
-            value={touch ?? ""}
-            onChange={(e) => setParam("touch", e.target.value || null)}
-            className="rounded-md border border-[var(--color-line)] bg-parchment-50 px-2 py-1"
-          >
-            <option value="">Any</option>
-            <option value="hands-on">Hands-on</option>
-            <option value="no-touch">No touch</option>
-          </select>
-        </label>
+      <div role="tablist" aria-label="Filter by category" className="scrollbar-none -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
+        <button type="button" role="tab" aria-selected={!category} aria-pressed={!category} onClick={() => setParam("category", null)} className="chip shrink-0">
+          All traditions
+        </button>
+        {CATEGORIES.map((c) => (
+          <button key={c} type="button" role="tab" aria-selected={category === c} aria-pressed={category === c} onClick={() => setParam("category", category === c ? null : c)} className="chip shrink-0">
+            {CATEGORY_LABELS[c]}
+          </button>
+        ))}
+      </div>
 
-        <label className="flex items-center gap-2 text-ink-500">
-          Goal:
-          <select
-            value={goal ?? ""}
-            onChange={(e) => setParam("goal", e.target.value || null)}
-            className="rounded-md border border-[var(--color-line)] bg-parchment-50 px-2 py-1"
-          >
-            <option value="">Any</option>
+      <button type="button" className="btn btn-outline btn-sm lg:hidden" aria-expanded={showMore} aria-controls="library-refine" onClick={() => setShowMore(!showMore)}>
+        Refine{[evidence, goal, touch].filter(Boolean).length ? ` · ${[evidence, goal, touch].filter(Boolean).length} active` : ""}
+      </button>
+      <div id="library-refine" className={`${showMore ? "grid" : "hidden"} gap-3 sm:grid-cols-2 lg:grid lg:grid-cols-4`}>
+        <div>
+          <label htmlFor="f-evidence" className="label">
+            Evidence
+          </label>
+          <select id="f-evidence" className="field" value={evidence ?? ""} onChange={(e) => setParam("evidence", e.target.value || null)}>
+            <option value="">Any classification</option>
+            {EVIDENCE.map(([k, l]) => (
+              <option key={k} value={k}>
+                {l}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label htmlFor="f-goal" className="label">
+            Goal
+          </label>
+          <select id="f-goal" className="field" value={goal ?? ""} onChange={(e) => setParam("goal", e.target.value || null)}>
+            <option value="">Any goal</option>
             {availableGoals.map((g) => (
               <option key={g} value={g}>
                 {TAG_LABELS[g] ?? g}
               </option>
             ))}
           </select>
-        </label>
+        </div>
+        <div>
+          <label htmlFor="f-touch" className="label">
+            Touch
+          </label>
+          <select id="f-touch" className="field" value={touch ?? ""} onChange={(e) => setParam("touch", e.target.value || null)}>
+            <option value="">Either</option>
+            <option value="no-touch">No touch</option>
+            <option value="hands-on">Hands-on</option>
+          </select>
+        </div>
+        <div>
+          <label htmlFor="f-sort" className="label">
+            Sort
+          </label>
+          <select id="f-sort" className="field" value={sort} onChange={(e) => setParam("sort", e.target.value)}>
+            <option value="name">A–Z</option>
+            <option value="evidence">By evidence</option>
+            <option value="category">By category</option>
+          </select>
+        </div>
       </div>
 
       {activeChips.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs text-ink-400">Active filters:</span>
-          {activeChips.map((chip) => (
+        <div className="flex flex-wrap items-center gap-2" aria-label="Active filters">
+          {activeChips.map((c) => (
             <button
-              key={chip.key}
+              key={c.key}
               type="button"
-              onClick={() => setParam(chip.key, null)}
-              className="flex items-center gap-1 rounded-full bg-teal-500/10 px-3 py-1 text-xs text-teal-600 hover:bg-teal-500/20"
+              onClick={() => {
+                if (c.key === "q") setQ("");
+                setParam(c.key, null);
+              }}
+              className="badge !text-sm hover:border-[var(--atmo-accent)]"
+              aria-label={`Remove filter ${c.label}`}
             >
-              {chip.label}
-              <span aria-hidden="true">×</span>
-              <span className="sr-only">Remove filter</span>
+              {c.label} <span aria-hidden="true">×</span>
             </button>
           ))}
           <button
             type="button"
-            onClick={() => router.push(pathname, { scroll: false })}
-            className="text-xs font-mono uppercase tracking-wide text-ink-400 hover:text-ink-700"
+            className="text-sm text-[var(--atmo-muted)] underline underline-offset-4"
+            onClick={() => {
+              setQ("");
+              startTransition(() => router.push(pathname, { scroll: false }));
+            }}
           >
             Clear all
           </button>

@@ -23,7 +23,7 @@ export default async function AdminPage() {
         </div>
         <Link
           href="/admin/import"
-          className="rounded-md border border-ink-500/30 px-4 py-2 text-sm font-medium text-ink-700 hover:border-ink-500"
+          className="btn btn-outline"
         >
           Import status ({importCount} run{importCount === 1 ? "" : "s"})
         </Link>

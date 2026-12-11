@@ -5,8 +5,11 @@ export interface LibraryFilters {
   category?: "physical" | "mental" | "emotional_spiritual";
   touch?: "hands-on" | "no-touch";
   goal?: string;
-  sort?: "relevance" | "name" | "category";
+  evidence?: string;
+  sort?: "relevance" | "name" | "category" | "evidence";
 }
+
+export const EVIDENCE_ORDER = ["ESTABLISHED", "EMERGING", "INCONCLUSIVE", "TRADITIONAL", "UNSUPPORTED"];
 
 export function parseLibrarySearchParams(sp: Record<string, string | string[] | undefined>): LibraryFilters {
   const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
@@ -15,6 +18,7 @@ export function parseLibrarySearchParams(sp: Record<string, string | string[] | 
     category: first(sp.category) as LibraryFilters["category"],
     touch: first(sp.touch) as LibraryFilters["touch"],
     goal: first(sp.goal) || undefined,
+    evidence: EVIDENCE_ORDER.includes(first(sp.evidence) ?? "") ? first(sp.evidence) : undefined,
     sort: (first(sp.sort) as LibraryFilters["sort"]) ?? "name",
   };
 }
@@ -31,6 +35,9 @@ export function filterTechniques(techniques: TechniqueSummary[], filters: Librar
   if (filters.goal) {
     result = result.filter((t) => t.tags.includes(filters.goal!));
   }
+  if (filters.evidence) {
+    result = result.filter((t) => (t.evidenceLevel ?? "TRADITIONAL") === filters.evidence);
+  }
   if (filters.q) {
     const q = filters.q.toLowerCase();
     result = result.filter(
@@ -39,7 +46,9 @@ export function filterTechniques(techniques: TechniqueSummary[], filters: Librar
   }
 
   const sorted = [...result];
-  if (filters.sort === "category") {
+  if (filters.sort === "evidence") {
+    sorted.sort((a, b) => EVIDENCE_ORDER.indexOf(a.evidenceLevel ?? "TRADITIONAL") - EVIDENCE_ORDER.indexOf(b.evidenceLevel ?? "TRADITIONAL") || a.name.localeCompare(b.name));
+  } else if (filters.sort === "category") {
     sorted.sort((a, b) => a.category.localeCompare(b.category) || a.name.localeCompare(b.name));
   } else {
     sorted.sort((a, b) => a.name.localeCompare(b.name));

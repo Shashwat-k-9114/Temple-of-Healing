@@ -7,6 +7,7 @@ import { AppHeader } from "@/components/shell/app-header";
 import { AppFooter } from "@/components/shell/app-footer";
 import { TabBar } from "@/components/shell/tab-bar";
 import { ClientBoot } from "@/components/shell/client-boot";
+import { RouteGate } from "@/components/shell/route-gate";
 import { getT, getTimeContext } from "@/lib/i18n/server";
 
 const newsreader = Newsreader({
@@ -79,7 +80,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           <main id="main-content" className="has-tabbar relative z-10 flex-1">
             {children}
           </main>
-          <AppFooter />
+          <RouteGate hideOn={["/guide", "/practice", "/bookings/room"]}>
+            <AppFooter />
+          </RouteGate>
           <TabBar labels={{ today: t("nav.today"), sanctuary: t("nav.sanctuary"), guide: t("nav.guide"), discover: t("nav.discover"), you: t("nav.you") }} />
         </Providers>
       </body>

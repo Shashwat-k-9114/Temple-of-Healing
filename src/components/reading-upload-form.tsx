@@ -15,7 +15,7 @@ export function ReadingUploadForm({ action, accept, label }: { action: (formData
       <button
         type="submit"
         disabled={!consented}
-        className="rounded-md bg-brass-500 px-4 py-2 text-sm font-semibold text-parchment-50 hover:bg-brass-600 disabled:opacity-40"
+        className="btn btn-primary disabled:opacity-40"
       >
         Upload {label}
       </button>

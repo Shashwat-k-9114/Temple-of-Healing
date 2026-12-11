@@ -105,3 +105,27 @@ export async function setAtmospherePreference(pref: "auto" | "light") {
   else store.delete("toh_atmo");
   revalidatePath("/", "layout");
 }
+
+const SettingsSchema = PrefsSchema.extend({ atmosphere: z.enum(["auto", "light"]).default("auto") });
+
+export async function updatePreferences(formData: FormData) {
+  const viewer = await requireViewer();
+  const data = SettingsSchema.parse({
+    reasons: formData.getAll("reasons").map(String),
+    minutes: formData.get("minutes") ? Number(formData.get("minutes")) : undefined,
+    approach: formData.get("approach") || undefined,
+    familiarity: formData.get("familiarity") || undefined,
+    language: formData.get("language") || "en",
+    reducedMotion: formData.get("reducedMotion") === "on",
+    textFirst: formData.get("textFirst") === "on",
+    atmosphere: formData.get("atmosphere") || "auto",
+  });
+  const { atmosphere, ...prefs } = data;
+  await persistPrefs(viewer.id, prefs);
+  const store = await cookies();
+  store.set(PREFS_COOKIE, encodePrefs(prefs), { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax", httpOnly: true });
+  store.set("toh_lang", prefs.language, { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax" });
+  if (atmosphere === "light") store.set("toh_atmo", "light", { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax" });
+  else store.delete("toh_atmo");
+  revalidatePath("/", "layout");
+}

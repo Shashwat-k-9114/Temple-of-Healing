@@ -8,7 +8,7 @@ const { auth } = NextAuth(authConfig);
 
 // "/guided" is deliberately NOT here: the intake wizard supports anonymous,
 // local-draft-only use. Only submitting it (a server action) requires auth.
-const PRIVATE_PREFIXES = ["/dashboard", "/journal", "/readings", "/settings", "/recommendations", "/path"];
+const PRIVATE_PREFIXES = ["/dashboard", "/journal", "/readings", "/settings", "/recommendations", "/path", "/you", "/bookings", "/pro", "/notifications", "/checkout"];
 const ADMIN_PREFIXES = ["/admin"];
 
 export default auth((req) => {
@@ -22,9 +22,8 @@ export default auth((req) => {
     return NextResponse.redirect(signInUrl);
   }
 
-  if (isAdmin && req.auth?.user.role !== "ADMIN") {
-    return NextResponse.redirect(new URL("/", req.nextUrl.origin));
-  }
+  // Staff roles are granular and checked server-side on every admin page and
+  // action (see lib/authz.ts); the edge proxy only requires a session here.
 
   return NextResponse.next();
 });

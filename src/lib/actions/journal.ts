@@ -17,6 +17,13 @@ const JournalEntrySchema = z.object({
   outcome: z.string().trim().max(1000).optional(),
   notes: z.string().trim().max(4000).optional(),
   techniqueIds: z.array(z.string()).default([]),
+  kind: z.enum(["EXPERIENCE", "REFLECTION", "GRATITUDE", "FREE"]).default("EXPERIENCE"),
+  title: z.string().trim().max(200).optional(),
+  body: z.string().trim().max(20000).optional(),
+  mood: z.coerce.number().int().min(1).max(5).optional(),
+  tags: z.array(z.string().trim().toLowerCase().max(40)).max(12).default([]),
+  aiAccessible: z.boolean().default(false),
+  collectionName: z.string().trim().max(80).optional(),
 });
 
 function parseFormData(formData: FormData) {
@@ -29,7 +36,27 @@ function parseFormData(formData: FormData) {
     outcome: formData.get("outcome") || undefined,
     notes: formData.get("notes") || undefined,
     techniqueIds: formData.getAll("techniqueIds").map(String).filter(Boolean),
+    kind: formData.get("kind") || undefined,
+    title: formData.get("title") || undefined,
+    body: formData.get("body") || undefined,
+    mood: formData.get("mood") || undefined,
+    tags: String(formData.get("tags") ?? "")
+      .split(",")
+      .map((t) => t.trim())
+      .filter(Boolean),
+    aiAccessible: formData.get("aiAccessible") === "on" || formData.get("aiAccessible") === "true",
+    collectionName: formData.get("collectionName") || undefined,
   });
+}
+
+async function collectionIdFor(userId: string, name: string | undefined): Promise<string | null> {
+  if (!name) return null;
+  const c = await prisma.journalCollection.upsert({ where: { userId_name: { userId, name } }, create: { userId, name }, update: {} });
+  return c.id;
+}
+
+function extraFields(data: z.infer<typeof JournalEntrySchema>) {
+  return { kind: data.kind, title: data.title ?? null, body: data.body ?? null, mood: data.mood ?? null, tags: Array.from(new Set(data.tags)), aiAccessible: data.aiAccessible };
 }
 
 async function attachVoiceNote(userId: string, formData: FormData): Promise<string | null> {
@@ -56,9 +83,12 @@ export async function createJournalEntry(formData: FormData) {
 
   const data = parseFormData(formData);
   const voiceAttachmentId = await attachVoiceNote(session.user.id, formData);
+  const collectionId = await collectionIdFor(session.user.id, data.collectionName);
 
   const entry = await prisma.journalEntry.create({
     data: {
+      ...extraFields(data),
+      collectionId,
       userId: session.user.id,
       entryDate: new Date(data.entryDate),
       setting: data.setting,
@@ -88,10 +118,13 @@ export async function updateJournalEntry(entryId: string, formData: FormData) {
   const newVoiceAttachmentId = await attachVoiceNote(session.user.id, formData);
   const replacingVoiceNote = newVoiceAttachmentId != null && existing.voiceAttachment != null;
 
+  const collectionId = await collectionIdFor(session.user.id, data.collectionName);
   await prisma.journalEntryTechnique.deleteMany({ where: { journalEntryId: entryId } });
   await prisma.journalEntry.update({
     where: { id: entryId },
     data: {
+      ...extraFields(data),
+      collectionId,
       entryDate: new Date(data.entryDate),
       setting: data.setting,
       intention: data.intention,
@@ -139,5 +172,44 @@ export async function deleteJournalEntry(entryId: string) {
 
   revalidatePath("/journal");
   revalidatePath("/dashboard");
+  redirect("/journal");
+}
+
+
+/** Revokes Temple Guide's access to every journal entry at once (and the profile-level permission). */
+export async function revokeAllJournalAiAccess() {
+  const session = await auth();
+  if (!session) throw new Error("You must be signed in.");
+  await prisma.$transaction([
+    prisma.journalEntry.updateMany({ where: { userId: session.user.id }, data: { aiAccessible: false } }),
+    prisma.userProfile.updateMany({ where: { userId: session.user.id }, data: { aiJournalAccess: false } }),
+    prisma.consentRecord.updateMany({ where: { userId: session.user.id, type: "AI_JOURNAL_ACCESS", revokedAt: null }, data: { revokedAt: new Date() } }),
+  ]);
+  revalidatePath("/journal");
+  revalidatePath("/you/privacy");
+}
+
+export async function setJournalAiAccess(enabled: boolean) {
+  const session = await auth();
+  if (!session) throw new Error("You must be signed in.");
+  if (!enabled) return revokeAllJournalAiAccess();
+  await prisma.userProfile.upsert({ where: { userId: session.user.id }, create: { userId: session.user.id, aiJournalAccess: true }, update: { aiJournalAccess: true } });
+  await prisma.consentRecord.create({ data: { userId: session.user.id, type: "AI_JOURNAL_ACCESS", granted: true } });
+  revalidatePath("/you/privacy");
+  revalidatePath("/journal");
+}
+
+export async function deleteAllJournalEntries() {
+  const session = await auth();
+  if (!session) throw new Error("You must be signed in.");
+  const media = await prisma.mediaAsset.findMany({ where: { userId: session.user.id, kind: { in: ["JOURNAL_VOICE_NOTE", "JOURNAL_ATTACHMENT"] } } });
+  await prisma.journalEntry.deleteMany({ where: { userId: session.user.id } });
+  for (const m of media) {
+    if (m.adapter === "LOCAL_DEV") deleteLocalMedia(m.storagePath);
+    else await deleteBlobMedia(m.storagePath).catch(() => {});
+  }
+  await prisma.mediaAsset.deleteMany({ where: { id: { in: media.map((m) => m.id) } } });
+  await prisma.journalCollection.deleteMany({ where: { userId: session.user.id } });
+  revalidatePath("/journal");
   redirect("/journal");
 }

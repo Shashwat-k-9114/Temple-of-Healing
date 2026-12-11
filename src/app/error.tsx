@@ -14,10 +14,10 @@ export default function GlobalErrorBoundary({ error, reset }: { error: Error & {
       <h1 className="mt-2 font-display text-3xl text-ink-900">This page hit an unexpected error.</h1>
       <p className="mt-3 text-ink-500">Nothing you did caused this. You can try again, or head back home.</p>
       <div className="mt-6 flex gap-4">
-        <button onClick={reset} className="rounded-md bg-brass-500 px-5 py-2.5 text-sm font-semibold text-parchment-50 hover:bg-brass-600">
+        <button onClick={reset} className="btn btn-primary">
           Try again
         </button>
-        <Link href="/" className="rounded-md border border-ink-500/30 px-5 py-2.5 text-sm font-medium text-ink-700 hover:border-ink-500">
+        <Link href="/" className="btn btn-outline">
           Go home
         </Link>
       </div>

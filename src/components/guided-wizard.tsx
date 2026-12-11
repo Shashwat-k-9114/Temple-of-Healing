@@ -159,7 +159,7 @@ export function GuidedWizard({
                 type="button"
                 onClick={goNext}
                 disabled={!canGoNext}
-                className="rounded-md bg-brass-500 px-5 py-2.5 text-sm font-semibold uppercase tracking-wide text-parchment-50 hover:bg-brass-600 disabled:opacity-40"
+                className="btn btn-primary disabled:opacity-40"
               >
                 Continue
               </button>
@@ -203,7 +203,7 @@ export function GuidedWizard({
               type="button"
               disabled={isPending || (answers.goals?.length ?? 0) === 0}
               onClick={handleSubmit}
-              className="rounded-md bg-brass-500 px-6 py-3 text-sm font-semibold uppercase tracking-wide text-parchment-50 hover:bg-brass-600 disabled:opacity-40"
+              className="btn btn-primary disabled:opacity-40"
             >
               {isSignedIn ? "See my recommendations" : "Sign in to see recommendations"}
             </button>

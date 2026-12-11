@@ -20,7 +20,7 @@ export function SaveTechniqueButton({
 
   if (!isSignedIn) {
     return (
-      <Link href="/sign-in" className="rounded-md bg-brass-500 px-4 py-2 text-sm font-medium text-parchment-50 hover:bg-brass-600">
+      <Link href="/sign-in" className="btn btn-primary">
         Sign in to save this
       </Link>
     );
@@ -37,7 +37,7 @@ export function SaveTechniqueButton({
             setStatus("PLANNED");
           })
         }
-        className="rounded-md bg-brass-500 px-4 py-2 text-sm font-medium text-parchment-50 hover:bg-brass-600 disabled:opacity-60"
+        className="btn btn-primary"
       >
         Save to my path
       </button>
@@ -60,7 +60,7 @@ export function SaveTechniqueButton({
             setStatus(next);
           })
         }
-        className="rounded-md border border-[var(--color-line)] bg-parchment-50 px-3 py-2 text-sm"
+        className="field !w-auto !min-h-10 !py-1.5 text-sm"
       >
         <option value="PLANNED">Planned</option>
         <option value="TRIED">Tried</option>

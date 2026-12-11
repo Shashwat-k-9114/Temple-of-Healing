@@ -19,6 +19,8 @@ export interface TechniqueSummary {
   durationFrequency: string;
   tags: string[];
   touchLevel: "hands-on" | "no-touch";
+  evidenceLevel?: string;
+  supervisionRequired?: boolean;
 }
 
 export interface TechniqueDetail extends TechniqueSummary {
@@ -52,6 +54,8 @@ function toSummary(t: TechniqueWithRelations): TechniqueSummary {
     durationFrequency: t.durationFrequency,
     tags,
     touchLevel: tags.includes("sensory-touch") ? "hands-on" : "no-touch",
+    evidenceLevel: t.evidenceLevel,
+    supervisionRequired: t.supervisionRequired,
   };
 }
 

@@ -88,7 +88,7 @@ export default async function SettingsPage() {
             </select>
           </div>
 
-          <button type="submit" className="rounded-md bg-brass-500 px-5 py-2.5 text-sm font-semibold text-parchment-50 hover:bg-brass-600">
+          <button type="submit" className="btn btn-primary">
             Save profile
           </button>
         </form>
@@ -115,13 +115,13 @@ export default async function SettingsPage() {
         <div className="mt-3 flex flex-wrap gap-3">
           <a
             href="/api/journal/export"
-            className="rounded-md border border-ink-500/30 px-4 py-2 text-sm font-medium text-ink-700 hover:border-ink-500"
+            className="btn btn-outline"
           >
             Export journal (JSON)
           </a>
           <Link
             href="/readings"
-            className="rounded-md border border-ink-500/30 px-4 py-2 text-sm font-medium text-ink-700 hover:border-ink-500"
+            className="btn btn-outline"
           >
             Manage uploaded media
           </Link>

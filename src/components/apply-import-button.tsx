@@ -13,7 +13,7 @@ export function ApplyImportButton() {
       <button
         type="button"
         onClick={() => setConfirming(true)}
-        className="rounded-md bg-brass-500 px-4 py-2 text-sm font-semibold text-parchment-50 hover:bg-brass-600"
+        className="btn btn-primary"
       >
         Apply this import
       </button>
@@ -34,7 +34,7 @@ export function ApplyImportButton() {
               setConfirming(false);
             })
           }
-          className="rounded-md bg-brass-500 px-4 py-2 text-sm font-semibold text-parchment-50 disabled:opacity-50"
+          className="btn btn-primary disabled:opacity-50"
         >
           Yes, apply import
         </button>

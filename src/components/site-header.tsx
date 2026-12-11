@@ -56,7 +56,7 @@ export async function SiteHeader() {
           ) : (
             <Link
               href="/sign-in"
-              className="rounded-md bg-brass-500 px-3 py-2 text-sm font-medium text-parchment-50 hover:bg-brass-600 transition-colors sm:px-4"
+              className="btn btn-primary"
             >
               Sign in
             </Link>

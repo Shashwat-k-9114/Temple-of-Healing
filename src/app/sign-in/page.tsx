@@ -39,7 +39,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
         />
         <button
           type="submit"
-          className="rounded-md bg-brass-500 px-4 py-3 text-sm font-semibold uppercase tracking-wide text-parchment-50 hover:bg-brass-600"
+          className="btn btn-primary"
         >
           Send me a sign-in link
         </button>
