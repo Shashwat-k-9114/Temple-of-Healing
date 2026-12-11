@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { requirePermission } from "@/lib/authz";
+import { requirePagePermission } from "@/lib/authz-page";
 import { Stat } from "@/components/ui/kit";
 import { AdminTitle } from "../ui";
 import { daysAgo } from "@/lib/clock";
@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 /** Aggregates only, privacy-preserving: no per-person wellbeing data is shown. Cohorts under 5 are suppressed. */
 export default async function AdminAnalytics() {
-  await requirePermission("admin.access");
+  await requirePagePermission("admin.access");
   const d30 = daysAgo(30);
   const [signups, onboarded, practisers, returners, sessions, completed, helpfulness, journeys, journeysDone, bookings, enrolments, regs, guideUsers, subs, cancelled, utm] = await Promise.all([
     prisma.user.count({ where: { createdAt: { gte: d30 }, isDemoUser: false } }),

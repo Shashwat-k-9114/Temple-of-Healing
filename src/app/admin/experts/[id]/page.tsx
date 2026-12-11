@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { requirePermission } from "@/lib/authz";
+import { requirePagePermission } from "@/lib/authz-page";
 import { decideExpert, decideCredential } from "@/lib/actions/admin-ops";
 import { Notice } from "@/components/ui/kit";
 import { AdminTitle } from "../../ui";
@@ -10,7 +10,7 @@ import { ActionForm } from "../../actions-ui";
 export const metadata = { title: "Admin · Review expert" };
 
 export default async function AdminExpert({ params }: { params: Promise<{ id: string }> }) {
-  await requirePermission("experts.verify");
+  await requirePagePermission("experts.verify");
   const { id } = await params;
   const e = await prisma.expertProfile.findUnique({ where: { id }, include: { credentials: { orderBy: { createdAt: "asc" } }, services: true } });
   if (!e) notFound();

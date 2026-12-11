@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
-import { requirePermission } from "@/lib/authz";
+import { requirePagePermission } from "@/lib/authz-page";
 import { resolveReport, decideAppeal, reviewHeldPost } from "@/lib/actions/commons";
 import { Notice } from "@/components/ui/kit";
 import { AdminTitle } from "../ui";
@@ -9,7 +9,7 @@ import { ActionForm } from "../actions-ui";
 export const metadata = { title: "Admin · Moderation" };
 
 export default async function AdminModeration() {
-  const viewer = await requirePermission("moderation.act");
+  const viewer = await requirePagePermission("moderation.act");
   const [held, reports, appeals] = await Promise.all([
     prisma.post.findMany({ where: { status: "PENDING_REVIEW" }, orderBy: { createdAt: "asc" }, include: { author: { select: { name: true } } } }),
     prisma.report.findMany({ where: { status: "OPEN" }, orderBy: { createdAt: "asc" } }),

@@ -36,3 +36,7 @@ export async function signInAsDemoGuest(page: Page): Promise<void> {
 export function promoteToAdmin(email: string): void {
   execSync(`npx tsx scripts/promote-admin.ts ${email}`, { cwd: process.cwd(), stdio: "pipe" });
 }
+
+export function grantStaffRole(email: string, role: string): void {
+  execSync(`npx tsx scripts/grant-staff-role.ts ${email} ${role}`, { cwd: process.cwd(), stdio: "pipe" });
+}

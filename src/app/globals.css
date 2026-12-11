@@ -159,6 +159,7 @@ html {
 }
 
 body {
+  overflow-wrap: break-word;
   background: var(--atmo-bg);
   color: var(--atmo-ink);
   font-family: var(--font-body);

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { randomBytes } from "node:crypto";
 import { prisma } from "@/lib/prisma";
-import { requirePermission } from "@/lib/authz";
+import { requirePagePermission } from "@/lib/authz-page";
 import { formatINR } from "@/lib/commerce/money";
 import { adminRefund, preparePayouts, advancePayout } from "@/lib/actions/admin-ops";
 import { Stat, Notice } from "@/components/ui/kit";
@@ -12,7 +12,7 @@ export const metadata = { title: "Admin · Finance" };
 export const dynamic = "force-dynamic";
 
 export default async function AdminFinance() {
-  const viewer = await requirePermission("finance.view");
+  const viewer = await requirePagePermission("finance.view");
   const [payments, balances, payouts, unbalanced] = await Promise.all([
     prisma.payment.findMany({ orderBy: { createdAt: "desc" }, take: 60, include: { refunds: true, user: { select: { email: true } } } }),
     prisma.ledgerEntry.groupBy({ by: ["account"], _sum: { amountPaise: true } }),

@@ -1,11 +1,11 @@
 import { prisma } from "@/lib/prisma";
-import { requirePermission } from "@/lib/authz";
+import { requirePagePermission } from "@/lib/authz-page";
 import { AdminTitle, Table, td } from "../ui";
 
 export const metadata = { title: "Admin · Audit log" };
 
 export default async function AdminAudit({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
-  await requirePermission("audit.view");
+  await requirePagePermission("audit.view");
   const { q } = await searchParams;
   const logs = await prisma.auditLog.findMany({ where: q ? { OR: [{ action: { contains: q } }, { targetType: { contains: q } }, { targetId: q }] } : {}, orderBy: { createdAt: "desc" }, take: 200, include: { actor: { select: { email: true } } } });
   return (

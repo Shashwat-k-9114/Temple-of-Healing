@@ -32,7 +32,7 @@ test("creates, edits, filters, exports, and deletes a journal entry linked to mu
   await expect(page.getByText("Reiki, Acupressure")).toBeVisible();
   await page.getByPlaceholder("Search notes, intentions, or technique names…").fill("nonexistent search term");
   await page.keyboard.press("Enter");
-  await expect(page.getByText("No entries match that search.")).toBeVisible();
+  await expect(page.getByText("No entries match.")).toBeVisible();
 
   // Export.
   const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Export as JSON" }).click()]);
@@ -40,9 +40,9 @@ test("creates, edits, filters, exports, and deletes a journal entry linked to mu
 
   // Delete with confirmation.
   await page.goto("/journal");
-  await page.getByText("Reiki, Acupressure").click();
+  await page.getByRole("link", { name: /Reiki, Acupressure/ }).first().click();
   await page.getByRole("button", { name: "Delete entry" }).click();
   await page.getByRole("button", { name: "Yes, delete" }).click();
   await expect(page).toHaveURL(/\/journal$/);
-  await expect(page.getByText("No journal entries yet.")).toBeVisible();
+  await expect(page.getByText("Your journal is waiting.")).toBeVisible();
 });

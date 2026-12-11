@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
-import { requirePermission } from "@/lib/authz";
+import { requirePagePermission } from "@/lib/authz-page";
 import { TYPE_LABEL } from "@/lib/content/studios";
 import { AdminTitle, Table, td } from "../ui";
 
 export const metadata = { title: "Admin · Studios" };
 
 export default async function AdminContent({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
-  const viewer = await requirePermission("content.review");
+  const viewer = await requirePagePermission("content.review");
   const { status } = await searchParams;
   const s = status ?? "IN_REVIEW";
   const items = await prisma.contentItem.findMany({ where: s === "all" ? {} : { status: s as never }, orderBy: { updatedAt: "desc" }, include: { author: { select: { name: true } }, expert: { select: { displayName: true } } } });

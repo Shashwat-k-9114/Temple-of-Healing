@@ -20,7 +20,9 @@ test("an admin can review content and the import validates the 67/22/10/35 split
   await signInViaMagicLink(page, email);
 
   await page.goto("/admin");
-  await expect(page.getByRole("heading", { name: "Content review" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Today at the temple" })).toBeVisible();
+  await page.goto("/admin/wisdom");
+  await expect(page.getByRole("heading", { name: "Wisdom & evidence" })).toBeVisible();
   await expect(page.getByText("Ayurveda (Doshic Balancing)")).toBeVisible();
 
   await page.goto("/admin/import");

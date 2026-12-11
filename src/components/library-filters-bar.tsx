@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { CATEGORY_LABELS } from "@content/schema/technique";
 import { TAG_LABELS } from "@/lib/content/tags";
 
@@ -32,12 +32,34 @@ export function LibraryFiltersBar({ availableGoals }: { availableGoals: string[]
     [pathname, router, searchParams]
   );
 
+  // Typing updates the URL after a short pause (replace, not push, so the
+  // back button isn't flooded). If the person follows a link before the pause
+  // ends, the pending update is dropped so it can't override their navigation.
+  const pending = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
-    const id = setTimeout(() => {
-      if ((searchParams.get("q") ?? "") !== q) setParam("q", q || null);
+    pending.current = setTimeout(() => {
+      pending.current = null;
+      if ((searchParams.get("q") ?? "") === q) return;
+      const params = new URLSearchParams(searchParams.toString());
+      if (q) params.set("q", q);
+      else params.delete("q");
+      startTransition(() => router.replace(`${pathname}?${params.toString()}`, { scroll: false }));
     }, 250);
-    return () => clearTimeout(id);
-  }, [q, searchParams, setParam]);
+    return () => {
+      if (pending.current) clearTimeout(pending.current);
+    };
+  }, [q, searchParams, pathname, router]);
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      const a = (e.target as Element | null)?.closest?.("a[href]");
+      if (a && pending.current) {
+        clearTimeout(pending.current);
+        pending.current = null;
+      }
+    };
+    document.addEventListener("click", onClick, true);
+    return () => document.removeEventListener("click", onClick, true);
+  }, []);
 
   const category = searchParams.get("category");
   const touch = searchParams.get("touch");

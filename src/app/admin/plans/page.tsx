@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { requirePermission } from "@/lib/authz";
+import { requirePagePermission } from "@/lib/authz-page";
 import { updatePlan, updateCommission, createCoupon } from "@/lib/actions/admin-ops";
 import { isEnabled } from "@/lib/platform/flags";
 import { Notice } from "@/components/ui/kit";
@@ -9,7 +9,7 @@ import { ActionForm } from "../actions-ui";
 export const metadata = { title: "Admin · Plans & fees" };
 
 export default async function AdminPlans() {
-  await requirePermission("finance.plans");
+  await requirePagePermission("finance.plans");
   const [plans, rules, coupons, tax, clinicalPct] = await Promise.all([prisma.plan.findMany({ orderBy: [{ audience: "asc" }, { order: "asc" }] }), prisma.commissionRule.findMany(), prisma.coupon.findMany({ orderBy: { createdAt: "desc" } }), prisma.taxSetting.findMany(), isEnabled("clinical_percentage_commission")]);
   return (
     <div className="space-y-12">

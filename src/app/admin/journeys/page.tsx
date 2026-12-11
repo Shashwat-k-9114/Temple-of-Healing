@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { requirePermission } from "@/lib/authz";
+import { requirePagePermission } from "@/lib/authz-page";
 import { toggleJourneyPublished, updateJourneyDay } from "@/lib/actions/admin-ops";
 import { AdminTitle } from "../ui";
 import { ActionForm, ActionButton } from "../actions-ui";
@@ -7,7 +7,7 @@ import { ActionForm, ActionButton } from "../actions-ui";
 export const metadata = { title: "Admin · Journeys" };
 
 export default async function AdminJourneys() {
-  await requirePermission("journeys.edit");
+  await requirePagePermission("journeys.edit");
   const journeys = await prisma.journey.findMany({ orderBy: { order: "asc" }, include: { days: { orderBy: { day: "asc" } }, _count: { select: { enrollments: true } }, enrollments: { where: { completedAt: { not: null } }, select: { id: true } } } });
   return (
     <div>

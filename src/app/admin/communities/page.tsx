@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
-import { requirePermission } from "@/lib/authz";
+import { requirePagePermission } from "@/lib/authz-page";
 import { createCommunity } from "@/lib/actions/admin-ops";
 import { AdminTitle, Table, td } from "../ui";
 import { ActionForm } from "../actions-ui";
@@ -8,7 +8,7 @@ import { ActionForm } from "../actions-ui";
 export const metadata = { title: "Admin · Communities" };
 
 export default async function AdminCommunities() {
-  await requirePermission("moderation.act");
+  await requirePagePermission("moderation.act");
   const communities = await prisma.community.findMany({ include: { _count: { select: { members: true, posts: true } } }, orderBy: { name: "asc" } });
   return (
     <div className="space-y-10">

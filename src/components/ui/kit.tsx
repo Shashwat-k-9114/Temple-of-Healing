@@ -124,7 +124,8 @@ export function EmptyState({ title, body, action }: { title: string; body?: Reac
   );
 }
 
-export function Notice({ tone = "info", title, children }: { tone?: "info" | "caution" | "demo" | "danger"; title?: string; children: ReactNode }) {
+export function Notice({ tone = "info", title, headingLevel, children }: { tone?: "info" | "caution" | "demo" | "danger"; title?: string; headingLevel?: 2 | 3; children: ReactNode }) {
+  const TitleTag = headingLevel ? (`h${headingLevel}` as const) : "p";
   const tones = {
     info: "border-[var(--line-strong)]",
     caution: "border-[color-mix(in_oklab,var(--earth)_55%,transparent)] bg-[color-mix(in_oklab,var(--earth)_7%,transparent)]",
@@ -133,7 +134,7 @@ export function Notice({ tone = "info", title, children }: { tone?: "info" | "ca
   } as const;
   return (
     <div role={tone === "danger" ? "alert" : "note"} className={`rounded-[var(--radius-md)] border px-4 py-3 text-sm leading-relaxed ${tones[tone]}`}>
-      {title && <p className="mb-1 font-semibold">{title}</p>}
+      {title && <TitleTag className="mb-1 font-semibold">{title}</TitleTag>}
       <div className="text-[var(--atmo-ink)]/90">{children}</div>
     </div>
   );

@@ -225,7 +225,7 @@ export default async function TechniquePage({ params }: TechniquePageProps) {
           </section>
 
           <section id="safety" className="scroll-mt-24">
-            <Notice tone="caution" title="Safety and contraindications — read before proceeding">
+            <Notice tone="caution" headingLevel={2} title="Safety and contraindications — read before proceeding">
               <ul className="mt-2 list-disc space-y-1.5 pl-5">
                 {technique.precautions.map((p, i) => (
                   <li key={i}>{p}</li>
@@ -409,7 +409,7 @@ export default async function TechniquePage({ params }: TechniquePageProps) {
             ) : (
               <p className="mt-4 text-sm text-[var(--atmo-muted)]">No research references have been added to this entry yet. We do not add references we have not checked.</p>
             )}
-            <p className="mt-6 text-sm text-[var(--atmo-muted)]">
+            <p className="mt-6 text-sm text-[var(--atmo-muted)] [overflow-wrap:anywhere]">
               Source: <em>{row.sourceDocument}</em> (version {row.sourceVersion}, paragraphs {row.sourceParagraphFrom}–{row.sourceParagraphTo}).
             </p>
             {row.reviews.length > 0 && (

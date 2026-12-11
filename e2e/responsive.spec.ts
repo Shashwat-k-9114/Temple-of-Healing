@@ -20,7 +20,7 @@ for (const [name, viewport] of Object.entries(VIEWPORTS)) {
     expect(overflow, `home page should not overflow horizontally at ${name}`).toBe(false);
 
     await page.goto("/library");
-    await expect(page.getByRole("heading", { name: "Technique Library" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "The library of traditions" })).toBeVisible();
     await page.screenshot({ path: `e2e/screenshots/${name}-library.png`, fullPage: true });
     overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
     expect(overflow, `library page should not overflow horizontally at ${name}`).toBe(false);
@@ -35,19 +35,16 @@ for (const [name, viewport] of Object.entries(VIEWPORTS)) {
   });
 }
 
-test("mobile hamburger menu opens and navigates", async ({ browser }) => {
+test("mobile tab bar is visible and navigates (replaces the old hamburger menu)", async ({ browser }) => {
   const context = await browser.newContext({ viewport: VIEWPORTS.mobile });
   const page = await context.newPage();
 
   await page.goto("/");
-  const menuButton = page.getByRole("button", { name: "Open menu" });
-  await expect(menuButton).toBeVisible();
-  await menuButton.click();
-  const mobileNav = page.getByRole("navigation", { name: "Primary" });
-  await expect(mobileNav.getByRole("link", { name: "Guided Discovery" })).toBeVisible();
-  await expect(mobileNav.getByRole("link", { name: "Library" })).toBeVisible();
-
-  await Promise.all([page.waitForURL(/\/library$/), mobileNav.getByRole("link", { name: "Library" }).click()]);
+  const tabs = page.getByRole("navigation", { name: "Main" });
+  await expect(tabs).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Primary" })).toBeHidden();
+  await Promise.all([page.waitForURL(/\/sanctuary$/), tabs.getByRole("link", { name: "Sanctuary" }).click()]);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 
   await context.close();
 });

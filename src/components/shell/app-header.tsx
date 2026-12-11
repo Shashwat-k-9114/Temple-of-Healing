@@ -28,8 +28,8 @@ export async function AppHeader() {
 
   return (
     <header className="sticky top-0 z-40 border-b hairline bg-[color-mix(in_oklab,var(--atmo-bg)_86%,transparent)] backdrop-blur-md supports-[backdrop-filter]:bg-[color-mix(in_oklab,var(--atmo-bg)_72%,transparent)]">
-      <div className="mx-auto flex h-14 max-w-7xl items-center gap-4 px-4 sm:px-6 lg:h-16">
-        <Link href={viewer ? "/today" : "/"} className="shrink-0 rounded-md text-[var(--atmo-ink)]" aria-label="Temple of Healing — home">
+      <div className="mx-auto flex h-14 max-w-7xl items-center gap-2 px-3 min-[360px]:px-4 sm:gap-4 sm:px-6 lg:h-16">
+        <Link href={viewer ? "/today" : "/"} className="min-w-0 shrink rounded-md text-[var(--atmo-ink)]" aria-label="Temple of Healing — home">
           <Wordmark />
         </Link>
 
@@ -74,7 +74,7 @@ export async function AppHeader() {
               </div>
             </details>
           ) : (
-            <Link href="/sign-in" className="btn btn-primary btn-sm ml-1">
+            <Link href="/sign-in" className="btn btn-primary btn-sm ml-1 shrink-0">
               {t("nav.signIn")}
             </Link>
           )}

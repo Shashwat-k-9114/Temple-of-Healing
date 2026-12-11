@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
-import { requirePermission } from "@/lib/authz";
+import { requirePagePermission } from "@/lib/authz-page";
 import { decideEvent } from "@/lib/actions/events";
 import { formatINR } from "@/lib/commerce/money";
 import { AdminTitle, Table, td } from "../ui";
@@ -9,7 +9,7 @@ import { ActionForm } from "../actions-ui";
 export const metadata = { title: "Admin · Events" };
 
 export default async function AdminEvents() {
-  await requirePermission("events.manage");
+  await requirePagePermission("events.manage");
   const events = await prisma.event.findMany({ orderBy: { startsAt: "desc" }, take: 100, include: { _count: { select: { registrations: { where: { status: { in: ["CONFIRMED", "ATTENDED", "PENDING_PAYMENT"] } } } } } } });
   return (
     <div>

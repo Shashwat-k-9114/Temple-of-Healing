@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { requirePermission } from "@/lib/authz";
+import { requirePagePermission } from "@/lib/authz-page";
 import { guideStatus } from "@/lib/ai/pipeline";
 import { updateAiProvider, createPromptVersion, activatePromptVersion, rebuildKnowledge, runEvals, addEvalCase } from "@/lib/actions/admin-ops";
 import { Notice, Stat } from "@/components/ui/kit";
@@ -10,7 +10,7 @@ export const metadata = { title: "Admin · Temple Guide AI" };
 export const dynamic = "force-dynamic";
 
 export default async function AdminAI() {
-  const viewer = await requirePermission("ai.configure");
+  const viewer = await requirePagePermission("ai.configure");
   const monthStart = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1));
   const [status, providers, prompts, chunks, usage, cases, lastRun, validationFails, safetyCounts] = await Promise.all([
     guideStatus(),

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { requirePermission } from "@/lib/authz";
+import { requirePagePermission } from "@/lib/authz-page";
 import { reviewContent } from "@/lib/actions/content";
 import { screenClaims } from "@/lib/moderation";
 import { ContentEditor } from "@/components/studio/content-editor";
@@ -13,7 +13,7 @@ import { ActionForm } from "../../actions-ui";
 export const metadata = { title: "Admin · Review piece" };
 
 export default async function AdminContentItem({ params }: { params: Promise<{ id: string }> }) {
-  const viewer = await requirePermission("content.review");
+  const viewer = await requirePagePermission("content.review");
   const { id } = await params;
   const c = await prisma.contentItem.findUnique({ where: { id }, include: { author: { select: { name: true } } } });
   if (!c) notFound();

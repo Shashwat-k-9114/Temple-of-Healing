@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
-import { requirePermission } from "@/lib/authz";
+import { requirePagePermission } from "@/lib/authz-page";
 import { decideCourse } from "@/lib/actions/academy";
 import { formatINR } from "@/lib/commerce/money";
 import { AdminTitle, Table, td } from "../ui";
@@ -9,7 +9,7 @@ import { ActionForm } from "../actions-ui";
 export const metadata = { title: "Admin · Academy" };
 
 export default async function AdminAcademy() {
-  await requirePermission("courses.review");
+  await requirePagePermission("courses.review");
   const courses = await prisma.course.findMany({ orderBy: { updatedAt: "desc" }, include: { instructor: { select: { displayName: true } }, _count: { select: { enrollments: true } }, modules: { include: { _count: { select: { lessons: true } } } } } });
   return (
     <div>

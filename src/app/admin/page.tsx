@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
-import { requirePermission } from "@/lib/authz";
+import { requirePagePermission } from "@/lib/authz-page";
 import { ledgerBalance } from "@/lib/commerce/payments";
 import { formatINR } from "@/lib/commerce/money";
 import { guideStatus } from "@/lib/ai/pipeline";
@@ -10,13 +10,15 @@ import { isEnabled } from "@/lib/platform/flags";
 import { isMediaUploadEnabled } from "@/lib/storage/media";
 import { Stat } from "@/components/ui/kit";
 import { AdminTitle } from "./ui";
+import { Notice } from "@/components/ui/kit";
 import { daysAgo } from "@/lib/clock";
 
 export const metadata: Metadata = { title: "Admin" };
 export const dynamic = "force-dynamic";
 
-export default async function AdminHome() {
-  const viewer = await requirePermission("admin.access");
+export default async function AdminHome({ searchParams }: { searchParams: Promise<{ denied?: string }> }) {
+  const { denied } = await searchParams;
+  const viewer = await requirePagePermission("admin.access");
   const week = daysAgo(7);
   const [users, newUsers, activePractisers, completed, helpful, pendingExperts, contentReview, openReports, heldPosts, tickets, revenue, subs, aiStatus, paymentsLive, demo] = await Promise.all([
     prisma.user.count({ where: { deletedAt: null, isDemoUser: false } }),
@@ -45,6 +47,13 @@ export default async function AdminHome() {
   return (
     <div>
       <AdminTitle eyebrow="Administration" title="Today at the temple" />
+      {denied && (
+        <div className="mb-6">
+          <Notice tone="caution" title="That area is outside your role">
+            Your staff role doesn&apos;t include <code>{denied}</code>. Ask a super-administrator if you need it — roles are kept narrow on purpose.
+          </Notice>
+        </div>
+      )}
       <p className="mb-8 max-w-3xl text-sm text-[var(--atmo-muted)]">Our primary measure is whether people found practice helpful — by their own account — not time on site.</p>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Stat label="Members" value={users} hint={`${newUsers} joined this week`} />

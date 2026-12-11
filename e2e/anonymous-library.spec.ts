@@ -3,7 +3,7 @@ import { test, expect } from "@playwright/test";
 test.describe("Anonymous visitor: library browse, search, filter, detail", () => {
   test("browses the full library and opens a technique detail page", async ({ page }) => {
     await page.goto("/library");
-    await expect(page.getByRole("heading", { name: "Technique Library" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "The library of traditions" })).toBeVisible();
     await expect(page.getByText("67 of 67 techniques")).toBeVisible();
 
     await page.getByPlaceholder("Search by name, origin, or description…").fill("Reiki");
@@ -13,8 +13,8 @@ test.describe("Anonymous visitor: library browse, search, filter, detail", () =>
     await reikiCard.click();
     await expect(page).toHaveURL(/\/library\/reiki/);
     await expect(page.getByRole("heading", { name: "Reiki", exact: true })).toBeVisible();
-    await expect(page.getByText("Precautions — read before proceeding")).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Frequently asked questions" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Safety and contraindications — read before proceeding" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Questions people ask" })).toBeVisible();
   });
 
   test("filters by category", async ({ page }) => {

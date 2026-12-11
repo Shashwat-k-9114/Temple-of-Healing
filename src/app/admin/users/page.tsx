@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
-import { requirePermission } from "@/lib/authz";
+import { requirePagePermission } from "@/lib/authz-page";
 import { AdminTitle, Table, td } from "../ui";
 
 export const metadata = { title: "Admin · Users" };
 
 export default async function AdminUsers({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
-  await requirePermission("users.view");
+  await requirePagePermission("users.view");
   const { q } = await searchParams;
   const users = await prisma.user.findMany({
     where: q ? { OR: [{ email: { contains: q, mode: "insensitive" } }, { name: { contains: q, mode: "insensitive" } }] } : {},

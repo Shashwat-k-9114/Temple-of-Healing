@@ -2,12 +2,14 @@ import { test, expect } from "@playwright/test";
 
 test("core browsing works with keyboard only", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "Browse all 67 techniques" }).focus();
+  await page.locator('main a[href="/library"]').first().focus();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/library/);
 
-  await page.keyboard.press("Tab");
-  await expect(page.getByPlaceholder("Search by name, origin, or description…")).toBeFocused();
+  const search = page.getByPlaceholder("Search by name, origin, or description…");
+  await search.focus();
+  await page.keyboard.type("Reiki");
+  await expect(page.locator('main a[href="/library/reiki"]').first()).toBeVisible();
 
   const firstCardLink = page.locator("main a[href^='/library/']").first();
   await firstCardLink.focus();

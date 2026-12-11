@@ -1,7 +1,8 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
-import { requirePermission, rolePermissions } from "@/lib/authz";
+import { rolePermissions } from "@/lib/authz";
+import { requirePagePermission } from "@/lib/authz-page";
 import { setStaffRole } from "@/lib/actions/admin-ops";
 import type { StaffRole } from "@prisma/client";
 import { AdminTitle } from "../../ui";
@@ -11,7 +12,7 @@ export const metadata = { title: "Admin · User" };
 const ROLES: StaffRole[] = ["EDITOR", "MODERATOR", "VERIFIER", "FINANCE", "SUPPORT", "AI_ADMIN", "EVENTS"];
 
 export default async function AdminUser({ params }: { params: Promise<{ id: string }> }) {
-  const viewer = await requirePermission("users.view");
+  const viewer = await requirePagePermission("users.view");
   const { id } = await params;
   const u = await prisma.user.findUnique({ where: { id }, include: { staffRoles: true, expertProfile: true, subscriptions: { include: { plan: true } }, _count: { select: { clientBookings: true, posts: true, reportsFiled: true } } } });
   if (!u) notFound();

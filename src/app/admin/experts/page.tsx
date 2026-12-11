@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
-import { requirePermission } from "@/lib/authz";
+import { requirePagePermission } from "@/lib/authz-page";
 import { AdminTitle, Table, td } from "../ui";
 
 export const metadata = { title: "Admin · Expert verification" };
 
 export default async function AdminExperts({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
-  await requirePermission("experts.verify");
+  await requirePagePermission("experts.verify");
   const { status } = await searchParams;
   const filter = status ?? "queue";
   const experts = await prisma.expertProfile.findMany({

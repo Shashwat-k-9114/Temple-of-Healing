@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
-import { requirePermission } from "@/lib/authz";
+import { requirePagePermission } from "@/lib/authz-page";
 import { createCampaign } from "@/lib/actions/content";
 import { isEnabled } from "@/lib/platform/flags";
 import { Notice } from "@/components/ui/kit";
@@ -10,7 +10,7 @@ import { ActionForm } from "../actions-ui";
 export const metadata = { title: "Admin · Distribution" };
 
 export default async function AdminDistribution() {
-  await requirePermission("distribution.manage");
+  await requirePagePermission("distribution.manage");
   const [campaigns, variants, apiOn] = await Promise.all([
     prisma.campaign.findMany({ orderBy: { createdAt: "desc" }, include: { _count: { select: { variants: true } } } }),
     prisma.distributionVariant.findMany({ orderBy: [{ scheduledFor: "asc" }, { createdAt: "desc" }], take: 100, include: { content: { select: { title: true, id: true } } } }),

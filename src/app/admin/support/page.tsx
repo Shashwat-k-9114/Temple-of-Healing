@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { requirePermission } from "@/lib/authz";
+import { requirePagePermission } from "@/lib/authz-page";
 import { updateTicket } from "@/lib/actions/admin-ops";
 import { AdminTitle } from "../ui";
 import { ActionForm } from "../actions-ui";
@@ -7,7 +7,7 @@ import { ActionForm } from "../actions-ui";
 export const metadata = { title: "Admin · Support" };
 
 export default async function AdminSupport({ searchParams }: { searchParams: Promise<{ all?: string }> }) {
-  await requirePermission("support.tickets");
+  await requirePagePermission("support.tickets");
   const { all } = await searchParams;
   const tickets = await prisma.supportTicket.findMany({ where: all ? {} : { status: { in: ["OPEN", "PENDING"] } }, orderBy: { createdAt: "asc" } });
   return (

@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { requirePermission } from "@/lib/authz";
+import { requirePagePermission } from "@/lib/authz-page";
 import { FLAG_DEFAULTS, SETTING_DEFAULTS } from "@/lib/platform/flags";
 import { setFlag, setSetting, updateEmailTemplate, createIncident, resolveIncident } from "@/lib/actions/admin-ops";
 import { DICTS } from "@/lib/i18n/dict";
@@ -9,7 +9,7 @@ import { ActionForm, ActionButton } from "../actions-ui";
 export const metadata = { title: "Admin · Platform" };
 
 export default async function AdminSettings() {
-  await requirePermission("platform.settings");
+  await requirePagePermission("platform.settings");
   const [flags, settings, templates, incidents] = await Promise.all([prisma.featureFlag.findMany(), prisma.platformSetting.findMany(), prisma.emailTemplate.findMany(), prisma.incident.findMany({ orderBy: { createdAt: "desc" }, take: 20 })]);
   const flagVal = (k: string) => flags.find((f) => f.key === k)?.enabled ?? FLAG_DEFAULTS[k as keyof typeof FLAG_DEFAULTS].enabled;
   const settingVal = (k: string) => (settings.find((s) => s.key === k)?.value as number | undefined) ?? SETTING_DEFAULTS[k as keyof typeof SETTING_DEFAULTS];

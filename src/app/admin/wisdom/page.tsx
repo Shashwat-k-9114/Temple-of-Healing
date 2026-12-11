@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
-import { requirePermission } from "@/lib/authz";
+import { requirePagePermission } from "@/lib/authz-page";
 import { CATEGORY_LABELS } from "@content/schema/technique";
 import { categoryToSlug } from "@/lib/content/techniques";
 import { PublishToggleButton } from "@/components/publish-toggle-button";
@@ -10,7 +10,7 @@ import { AdminTitle, Table, td } from "../ui";
 export const metadata = { title: "Admin · Wisdom & evidence" };
 
 export default async function AdminWisdom({ searchParams }: { searchParams: Promise<{ level?: string }> }) {
-  await requirePermission("evidence.review");
+  await requirePagePermission("evidence.review");
   const { level } = await searchParams;
   const [techniques, importCount, counts] = await Promise.all([
     prisma.technique.findMany({ where: level ? { evidenceLevel: level as never } : {}, orderBy: { sourceSequence: "asc" }, include: { _count: { select: { references: true } } } }),

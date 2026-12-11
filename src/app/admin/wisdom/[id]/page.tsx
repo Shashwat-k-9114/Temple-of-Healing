@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { requirePermission } from "@/lib/authz";
+import { requirePagePermission } from "@/lib/authz-page";
 import { updateTechniqueEvidence, addReference, verifyReference, removeReference } from "@/lib/actions/admin-ops";
 import { EVIDENCE_META } from "@/components/ui/kit";
 import { AdminTitle } from "../../ui";
@@ -10,7 +10,7 @@ import { ActionForm, ActionButton } from "../../actions-ui";
 export const metadata = { title: "Admin · Technique" };
 
 export default async function AdminTechnique({ params }: { params: Promise<{ id: string }> }) {
-  await requirePermission("evidence.review");
+  await requirePagePermission("evidence.review");
   const { id } = await params;
   const t = await prisma.technique.findUnique({ where: { id }, include: { references: { orderBy: { createdAt: "asc" } }, reviews: { orderBy: { createdAt: "desc" } } } });
   if (!t) notFound();

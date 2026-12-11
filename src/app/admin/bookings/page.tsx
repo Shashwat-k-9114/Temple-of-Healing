@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { requirePermission } from "@/lib/authz";
+import { requirePagePermission } from "@/lib/authz-page";
 import { formatINR } from "@/lib/commerce/money";
 import { AdminTitle, Table, td } from "../ui";
 
@@ -7,7 +7,7 @@ export const metadata = { title: "Admin · Bookings" };
 
 /** Operational view only — client notes and consultation messages are deliberately excluded. */
 export default async function AdminBookings() {
-  await requirePermission("finance.view");
+  await requirePagePermission("finance.view");
   const bookings = await prisma.booking.findMany({ orderBy: { createdAt: "desc" }, take: 150, select: { id: true, startsAt: true, status: true, pricePaise: true, expert: { select: { displayName: true } }, service: { select: { title: true } } } });
   return (
     <div>

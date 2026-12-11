@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { requirePermission } from "@/lib/authz";
+import { requirePagePermission } from "@/lib/authz-page";
 import { togglePracticePublished, updatePractice } from "@/lib/actions/admin-ops";
 import { AdminTitle } from "../ui";
 import { ActionForm, ActionButton } from "../actions-ui";
@@ -7,7 +7,7 @@ import { ActionForm, ActionButton } from "../actions-ui";
 export const metadata = { title: "Admin · Sanctuary" };
 
 export default async function AdminSanctuary() {
-  await requirePermission("practices.edit");
+  await requirePagePermission("practices.edit");
   const practices = await prisma.practice.findMany({ orderBy: [{ roomId: "asc" }, { order: "asc" }], include: { room: true, _count: { select: { sessions: true } } } });
   const ratings = await prisma.practiceSession.groupBy({ by: ["practiceId"], where: { helpfulness: { not: null } }, _avg: { helpfulness: true }, _count: true });
   const byId = new Map(ratings.map((r) => [r.practiceId, r]));
