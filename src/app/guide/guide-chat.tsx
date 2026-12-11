@@ -316,7 +316,7 @@ export function GuideChat({
               }}
               maxLength={2000}
               placeholder={lang === "hi" ? "अपना प्रश्न लिखें…" : "Ask, or say how you are…"}
-              className="field max-h-40 min-h-[2.9rem] resize-none !py-2.5"
+              className="field max-h-40 !min-h-[2.9rem] resize-none !py-2.5 [field-sizing:content]"
             />
             {voiceSupported && (
               <button type="button" onClick={listen} aria-pressed={listening} className="btn btn-outline h-[2.9rem] w-[2.9rem] shrink-0 !p-0" aria-label={listening ? "Stop dictation" : "Dictate"}>

@@ -625,3 +625,9 @@ html[data-reduced-motion="true"] *::after {
     color: black;
   }
 }
+
+/* Grid children default to min-width:auto, which lets one long truncated line
+   widen the whole column on narrow screens. Allow them to shrink. */
+:where(.grid) > * {
+  min-width: 0;
+}
