@@ -18,7 +18,7 @@ export function screenClaims(text: string): string[] {
   return CLAIM_PATTERNS.filter((c) => c.pattern.test(text)).map((c) => c.flag);
 }
 
-const HARASSMENT = [/\b(kill yourself|kys)\b/i, /\byou\s+(deserve|should)\s+(to\s+)?die\b/i];
+const HARASSMENT = [/\b(kill yourself|kys)\b/i, /\byou\s+(deserve|should)\s+(just\s+|really\s+|go\s+)?(to\s+)?die\b/i, /\bgo\s+die\b/i];
 
 export function screenHarassment(text: string): boolean {
   return HARASSMENT.some((p) => p.test(text));
