@@ -10,19 +10,20 @@ import { isEnabled } from "@/lib/platform/flags";
 import { isMediaUploadEnabled } from "@/lib/storage/media";
 import { Stat } from "@/components/ui/kit";
 import { AdminTitle } from "./ui";
+import { daysAgo } from "@/lib/clock";
 
 export const metadata: Metadata = { title: "Admin" };
 export const dynamic = "force-dynamic";
 
 export default async function AdminHome() {
   const viewer = await requirePermission("admin.access");
-  const week = new Date(Date.now() - 7 * 86_400_000);
+  const week = daysAgo(7);
   const [users, newUsers, activePractisers, completed, helpful, pendingExperts, contentReview, openReports, heldPosts, tickets, revenue, subs, aiStatus, paymentsLive, demo] = await Promise.all([
     prisma.user.count({ where: { deletedAt: null, isDemoUser: false } }),
     prisma.user.count({ where: { createdAt: { gte: week }, isDemoUser: false } }),
     prisma.practiceSession.groupBy({ by: ["userId"], where: { startedAt: { gte: week } } }).then((r) => r.length),
     prisma.practiceSession.count({ where: { completedAt: { gte: week } } }),
-    prisma.practiceSession.aggregate({ where: { helpfulness: { not: null }, startedAt: { gte: new Date(Date.now() - 30 * 86_400_000) } }, _avg: { helpfulness: true }, _count: true }),
+    prisma.practiceSession.aggregate({ where: { helpfulness: { not: null }, startedAt: { gte: daysAgo(30) } }, _avg: { helpfulness: true }, _count: true }),
     prisma.expertProfile.count({ where: { status: { in: ["SUBMITTED", "UNDER_REVIEW"] } } }),
     prisma.contentItem.count({ where: { status: "IN_REVIEW" } }),
     prisma.report.count({ where: { status: { in: ["OPEN", "APPEALED"] } } }),

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { Container, EmptyState, Stat } from "@/components/ui/kit";
+import { daysAgo } from "@/lib/clock";
 
 export const metadata: Metadata = { title: "Journal summaries" };
 
@@ -17,7 +18,7 @@ export default async function JournalInsightsPage({ searchParams }: { searchPara
   if (!session) return null;
   const { range } = await searchParams;
   const days = range === "week" ? 7 : 30;
-  const since = new Date(Date.now() - days * 86_400_000);
+  const since = daysAgo(days);
   const userId = session.user.id;
 
   const [entries, checkIns, sessions] = await Promise.all([

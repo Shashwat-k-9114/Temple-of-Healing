@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
+import { noopSubscribe, supportsSpeechRecognition } from "@/lib/browser";
 import { useRouter } from "next/navigation";
 import { sendGuideMessage, deleteConversation } from "@/lib/actions/guide";
 import type { GuideStatus } from "@/lib/ai/pipeline";
@@ -71,21 +72,14 @@ export function GuideChat({
   const [error, setError] = useState<string | null>(null);
   const [drawer, setDrawer] = useState(false);
   const [listening, setListening] = useState(false);
-  const [voiceSupported, setVoiceSupported] = useState(false);
+  const voiceSupported = useSyncExternalStore(noopSubscribe, supportsSpeechRecognition, () => false);
+  const seq = useRef(0);
   const endRef = useRef<HTMLDivElement>(null);
   const recognizer = useRef<SR | null>(null);
 
   useEffect(() => {
-    setMessages(initialMessages);
-    setConversationId(activeId);
-  }, [activeId, initialMessages]);
-  useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [messages]);
-  useEffect(() => {
-    const w = window as unknown as { SpeechRecognition?: new () => SR; webkitSpeechRecognition?: new () => SR };
-    setVoiceSupported(Boolean(w.SpeechRecognition || w.webkitSpeechRecognition));
-  }, []);
 
   function listen() {
     const w = window as unknown as { SpeechRecognition?: new () => SR; webkitSpeechRecognition?: new () => SR };
@@ -110,8 +104,9 @@ export function GuideChat({
     if (!body || pending) return;
     setError(null);
     setText("");
-    const temp: ChatMessage = { id: `u-${Date.now()}`, role: "user", content: body, citations: [], cards: [] };
-    setMessages((m) => [...m, temp, { id: `p-${Date.now()}`, role: "assistant", content: "", citations: [], cards: [], pending: true }]);
+    seq.current += 1;
+    const temp: ChatMessage = { id: `u-${seq.current}`, role: "user", content: body, citations: [], cards: [] };
+    setMessages((m) => [...m, temp, { id: `p-${seq.current}`, role: "assistant", content: "", citations: [], cards: [], pending: true }]);
     start(async () => {
       try {
         const reply = await sendGuideMessage({ conversationId, text: body, language: lang });

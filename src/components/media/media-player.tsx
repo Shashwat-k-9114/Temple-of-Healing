@@ -81,7 +81,6 @@ export function MediaPlayer({
   return (
     <div>
       {kind === "video" ? (
-        // eslint-disable-next-line jsx-a11y/media-has-caption
         <video ref={(el) => { ref.current = el; }} src={src} controls preload="metadata" playsInline onTimeUpdate={onTime} onEnded={() => signedIn && savePlaybackProgress(contentId, ref.current?.duration ?? 0, true)} className="aspect-video w-full rounded-[var(--radius-lg)] bg-black">
           {captionsUrl && <track kind="captions" src={captionsUrl} srcLang="en" label="English" default />}
         </video>
@@ -89,7 +88,6 @@ export function MediaPlayer({
         <div className="surface p-5">
           <p className="font-display text-lg">{title}</p>
           {currentChapter && <p className="text-sm text-[var(--atmo-muted)]">{currentChapter.title}</p>}
-          {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
           <audio ref={(el) => { ref.current = el; }} src={src} controls preload="metadata" onTimeUpdate={onTime} onEnded={() => signedIn && savePlaybackProgress(contentId, ref.current?.duration ?? 0, true)} className="mt-3 w-full">
             {captionsUrl && <track kind="captions" src={captionsUrl} srcLang="en" label="English" default />}
           </audio>

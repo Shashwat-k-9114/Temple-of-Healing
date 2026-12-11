@@ -12,6 +12,7 @@ import { SunPath, WaterLines } from "@/components/art/motifs";
 import { Container, PracticeTile, Section } from "@/components/ui/kit";
 import { IconArrow, IconCalendar, IconJournal } from "@/components/ui/icons";
 import { CheckIn } from "./check-in";
+import { hoursAgo } from "@/lib/clock";
 
 export const metadata: Metadata = { title: "Today" };
 export const dynamic = "force-dynamic";
@@ -24,7 +25,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
   const { prefs, onboarded } = await getPrefs(viewer?.id);
   const seed = dayOfYear();
 
-  const since = new Date(Date.now() - 18 * 3_600_000);
+  const since = hoursAgo(18);
   const [practices, room, latestMood, enrollment, upcoming, registrations, courseEnrollment, favoritesCount, article, demoOn] = await Promise.all([
     prisma.practice.findMany({ where: { published: true }, include: { room: { select: { atmosphere: true } } } }),
     prisma.sanctuaryRoom.findUnique({ where: { slug: PART_ROOM[time.part] } }),

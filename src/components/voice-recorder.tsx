@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { noopSubscribe, supportsMediaRecorder } from "@/lib/browser";
 
 /**
  * In-browser voice journaling. Degrades gracefully: if MediaRecorder or the
@@ -8,7 +9,7 @@ import { useEffect, useRef, useState } from "react";
  * Recording never starts without a click; the mic is released immediately after.
  */
 export function VoiceRecorder({ onRecorded }: { onRecorded: (file: File | null) => void }) {
-  const [supported, setSupported] = useState<boolean | null>(null);
+  const supported = useSyncExternalStore(noopSubscribe, supportsMediaRecorder, () => null as boolean | null);
   const [state, setState] = useState<"idle" | "recording" | "done" | "denied">("idle");
   const [seconds, setSeconds] = useState(0);
   const [url, setUrl] = useState<string | null>(null);
@@ -17,7 +18,6 @@ export function VoiceRecorder({ onRecorded }: { onRecorded: (file: File | null) 
   const timer = useRef<number | null>(null);
 
   useEffect(() => {
-    setSupported(typeof window !== "undefined" && "MediaRecorder" in window && Boolean(navigator.mediaDevices?.getUserMedia));
     return () => {
       if (timer.current) clearInterval(timer.current);
     };

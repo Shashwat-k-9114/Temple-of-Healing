@@ -53,6 +53,7 @@ export default async function GuidePage({ searchParams }: { searchParams: Promis
 
   return (
     <GuideChat
+      key={active?.id ?? "new"}
       conversations={conversations.map((x) => ({ id: x.id, title: x.title, updatedAt: x.updatedAt.toISOString() }))}
       activeId={active?.id ?? null}
       initialMessages={messages}

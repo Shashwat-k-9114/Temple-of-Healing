@@ -62,11 +62,11 @@ export function LibraryFiltersBar({ availableGoals }: { availableGoals: string[]
       </div>
 
       <div role="tablist" aria-label="Filter by category" className="scrollbar-none -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
-        <button type="button" role="tab" aria-selected={!category} aria-pressed={!category} onClick={() => setParam("category", null)} className="chip shrink-0">
+        <button type="button" role="tab" aria-selected={!category} onClick={() => setParam("category", null)} className="chip shrink-0">
           All traditions
         </button>
         {CATEGORIES.map((c) => (
-          <button key={c} type="button" role="tab" aria-selected={category === c} aria-pressed={category === c} onClick={() => setParam("category", category === c ? null : c)} className="chip shrink-0">
+          <button key={c} type="button" role="tab" aria-selected={category === c} onClick={() => setParam("category", category === c ? null : c)} className="chip shrink-0">
             {CATEGORY_LABELS[c]}
           </button>
         ))}

@@ -7,28 +7,8 @@ const LEVELS = [1, 2, 3, 4, 5];
 const MOOD_WORDS = ["Heavy", "Low", "Steady", "Light", "Bright"];
 const ENERGY_WORDS = ["Depleted", "Tired", "Even", "Awake", "Vital"];
 
-export function CheckIn({ labels }: { labels: { mood: string; energy: string; save: string } }) {
-  const [mood, setMood] = useState<number | null>(null);
-  const [energy, setEnergy] = useState<number | null>(null);
-  const [pending, start] = useTransition();
-  const [error, setError] = useState<string | null>(null);
-
-  function submit() {
-    if (!mood) return;
-    const fd = new FormData();
-    fd.set("mood", String(mood));
-    if (energy) fd.set("energy", String(energy));
-    setError(null);
-    start(async () => {
-      try {
-        await saveCheckIn(fd);
-      } catch {
-        setError("Couldn't save just now. Please try again.");
-      }
-    });
-  }
-
-  const Scale = ({ label, value, onChange, words }: { label: string; value: number | null; onChange: (v: number) => void; words: string[] }) => (
+function Scale({ label, value, onChange, words }: { label: string; value: number | null; onChange: (v: number) => void; words: string[] }) {
+  return (
     <div className="mt-5">
       <p className="label" id={`l-${label}`}>
         {label} {value ? <span className="font-normal text-[var(--atmo-muted)]">— {words[value - 1]}</span> : null}
@@ -50,6 +30,28 @@ export function CheckIn({ labels }: { labels: { mood: string; energy: string; sa
       </div>
     </div>
   );
+}
+
+export function CheckIn({ labels }: { labels: { mood: string; energy: string; save: string } }) {
+  const [mood, setMood] = useState<number | null>(null);
+  const [energy, setEnergy] = useState<number | null>(null);
+  const [pending, start] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+
+  function submit() {
+    if (!mood) return;
+    const fd = new FormData();
+    fd.set("mood", String(mood));
+    if (energy) fd.set("energy", String(energy));
+    setError(null);
+    start(async () => {
+      try {
+        await saveCheckIn(fd);
+      } catch {
+        setError("Couldn't save just now. Please try again.");
+      }
+    });
+  }
 
   return (
     <div>

@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { requirePermission } from "@/lib/authz";
 import { Stat } from "@/components/ui/kit";
 import { AdminTitle } from "../ui";
+import { daysAgo } from "@/lib/clock";
 
 export const metadata = { title: "Admin · Analytics" };
 export const dynamic = "force-dynamic";
@@ -9,7 +10,7 @@ export const dynamic = "force-dynamic";
 /** Aggregates only, privacy-preserving: no per-person wellbeing data is shown. Cohorts under 5 are suppressed. */
 export default async function AdminAnalytics() {
   await requirePermission("admin.access");
-  const d30 = new Date(Date.now() - 30 * 86_400_000);
+  const d30 = daysAgo(30);
   const [signups, onboarded, practisers, returners, sessions, completed, helpfulness, journeys, journeysDone, bookings, enrolments, regs, guideUsers, subs, cancelled, utm] = await Promise.all([
     prisma.user.count({ where: { createdAt: { gte: d30 }, isDemoUser: false } }),
     prisma.userProfile.count({ where: { onboardedAt: { gte: d30 } } }),

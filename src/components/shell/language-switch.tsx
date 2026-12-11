@@ -1,12 +1,13 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { setClientCookie, setDocumentLang } from "@/lib/browser";
 
 export function LanguageSwitch({ current, label }: { current: string; label: string }) {
   const router = useRouter();
   function set(lang: string) {
-    document.cookie = `toh_lang=${lang}; path=/; max-age=31536000; samesite=lax`;
-    document.documentElement.lang = lang;
+    setClientCookie("toh_lang", lang);
+    setDocumentLang(lang);
     router.refresh();
   }
   return (

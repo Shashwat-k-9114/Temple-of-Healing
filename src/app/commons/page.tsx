@@ -32,8 +32,8 @@ export default async function CommonsPage({ searchParams }: { searchParams: Prom
           <h1 className="t-title mt-3">Learn together, gently.</h1>
           <p className="mt-3 max-w-xl text-[var(--atmo-muted)]">A moderated space for sharing what helps. Your journal, check-ins and Guide conversations are never part of this — only what you choose to post.</p>
           <div className="mt-8 flex gap-2" role="tablist" aria-label="Feed">
-            <Link href="/commons" role="tab" aria-selected={tab !== "following"} className="chip" aria-pressed={tab !== "following"}>For you</Link>
-            <Link href="/commons?tab=following" role="tab" aria-selected={tab === "following"} className="chip" aria-pressed={tab === "following"}>Following</Link>
+            <Link href="/commons" role="tab" aria-selected={tab !== "following"} className="chip">For you</Link>
+            <Link href="/commons?tab=following" role="tab" aria-selected={tab === "following"} className="chip">Following</Link>
           </div>
           <div className="mt-6">
             {viewer ? <Composer communities={communities.filter((c) => joined.has(c.id)).map((c) => ({ id: c.id, name: c.name }))} /> : <p className="surface p-4 text-sm"><Link href="/sign-in?callbackUrl=/commons" className="underline">Sign in</Link> to post, reply and follow topics.</p>}

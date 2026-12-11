@@ -6,6 +6,10 @@ import { Container, EmptyState, EvidenceBadge } from "@/components/ui/kit";
 
 export const metadata: Metadata = { title: "Search" };
 
+function Group({ title, children }: { title: string; children: React.ReactNode }) {
+  return (<section className="mt-10"><h2 className="t-eyebrow">{title}</h2><ul className="mt-3 divide-y hairline border-y hairline">{children}</ul></section>);
+}
+
 export default async function SearchPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const { q: raw } = await searchParams;
   const q = (raw ?? "").trim().slice(0, 100);
@@ -23,7 +27,6 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
       ])
     : [[], [], [], [], [], [], []];
   const total = techniques.length + practices.length + journeys.length + content.length + experts.length + courses.length + events.length;
-  const Group = ({ title, children }: { title: string; children: React.ReactNode }) => (<section className="mt-10"><h2 className="t-eyebrow">{title}</h2><ul className="mt-3 divide-y hairline border-y hairline">{children}</ul></section>);
   return (
     <Container width="narrow" className="pb-24 pt-10 md:pt-16">
       <h1 className="t-title">Search</h1>

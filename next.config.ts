@@ -31,7 +31,7 @@ const CSP = [
   "font-src 'self' data:",
   "connect-src 'self' https://api.razorpay.com https://lumberjack.razorpay.com",
   // Video consultations (Jitsi Meet) and Razorpay Checkout are the only framed origins.
-  "frame-src https://meet.jit.si https://api.razorpay.com https://checkout.razorpay.com",
+  "frame-src https://meet.jit.si https://api.razorpay.com https://checkout.razorpay.com https://www.youtube-nocookie.com https://player.vimeo.com",
   "media-src 'self'",
   "worker-src 'self' blob:",
 ].join("; ");

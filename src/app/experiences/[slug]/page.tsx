@@ -6,6 +6,7 @@ import { getViewer } from "@/lib/authz";
 import { formatINR } from "@/lib/commerce/money";
 import { Container, Notice } from "@/components/ui/kit";
 import { RegisterControls, FeedbackForm } from "./register-controls";
+import { nowMs } from "@/lib/clock";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const e = await prisma.event.findUnique({ where: { slug: (await params).slug } });
@@ -21,7 +22,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
   const reg = viewer ? await prisma.eventRegistration.findUnique({ where: { eventId_userId: { eventId: e.id, userId: viewer.id } } }) : null;
   const left = Math.max(0, e.capacity - e._count.registrations);
   const fmt = new Intl.DateTimeFormat("en-IN", { dateStyle: "full", timeStyle: "short", timeZone: "Asia/Kolkata" });
-  const now = Date.now();
+  const now = nowMs();
   const roomOpen = reg?.status === "CONFIRMED" && e.onlineRoom && now >= e.startsAt.getTime() - 15 * 60_000 && now <= e.endsAt.getTime() + 15 * 60_000;
   return (
     <Container className="grid gap-12 pb-24 pt-10 md:pt-16 lg:grid-cols-[1.2fr_0.8fr]">

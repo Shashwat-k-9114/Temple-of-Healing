@@ -447,6 +447,7 @@ textarea.field {
   border-color: var(--atmo-accent);
 }
 .chip[aria-pressed="true"],
+.chip[aria-selected="true"],
 .chip[aria-checked="true"],
 input:checked + .chip {
   background: var(--forest);

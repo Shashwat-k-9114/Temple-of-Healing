@@ -8,6 +8,7 @@ import { formatINR } from "@/lib/commerce/money";
 import { getSetting } from "@/lib/platform/flags";
 import { Container, Notice } from "@/components/ui/kit";
 import { BookingActions, ReviewForm, MessageThread } from "./booking-actions";
+import { nowMs } from "@/lib/clock";
 
 export const metadata: Metadata = { title: "Consultation" };
 export const dynamic = "force-dynamic";
@@ -27,7 +28,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
   const when = new Intl.DateTimeFormat("en-IN", { dateStyle: "full", timeStyle: "short", timeZone: tz }).format(b.startsAt);
   const future = b.startsAt > new Date();
   const slots = b.status === "CONFIRMED" && future ? (await availableSlots(b.serviceId, 21)).map((s) => s.toISOString()) : [];
-  const refundable = b.startsAt.getTime() - Date.now() >= refundHours * 3_600_000;
+  const refundable = b.startsAt.getTime() - nowMs() >= refundHours * 3_600_000;
 
   return (
     <Container width="text" className="pb-24 pt-10 md:pt-16">

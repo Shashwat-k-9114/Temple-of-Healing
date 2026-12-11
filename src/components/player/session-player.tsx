@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { noopSubscribe, supportsSpeechSynthesis } from "@/lib/browser";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { AmbientEngine, type Soundscape } from "@/components/player/ambient";
@@ -71,7 +72,7 @@ export function SessionPlayer({
   const [favorite, setFavorite] = useState(initiallyFavorite);
   const [helpfulness, setHelpfulness] = useState<number | null>(null);
   const [sessionId, setSessionId] = useState<string | null>(null);
-  const [speechSupported, setSpeechSupported] = useState(false);
+  const speechSupported = useSyncExternalStore(noopSubscribe, supportsSpeechSynthesis, () => false);
 
   const engine = useRef<AmbientEngine | null>(null);
   const raf = useRef<number | null>(null);
@@ -80,7 +81,9 @@ export function SessionPlayer({
   const idleTimer = useRef<number | null>(null);
   const exitRef = useRef<HTMLButtonElement | null>(null);
   const tRef = useRef(0);
-  tRef.current = t;
+  useEffect(() => {
+    tRef.current = t;
+  }, [t]);
 
   // Scale the script for silent sittings when the user picks a different length.
   const script: Line[] = useMemo(() => {
@@ -118,7 +121,6 @@ export function SessionPlayer({
   }, [currentIdx, script, t]);
 
   useEffect(() => {
-    setSpeechSupported(typeof window !== "undefined" && "speechSynthesis" in window);
     return () => {
       if (raf.current) cancelAnimationFrame(raf.current);
       engine.current?.dispose();
@@ -182,7 +184,9 @@ export function SessionPlayer({
   );
 
   useEffect(() => {
-    if (phase === "session" && t >= duration) void finish(true);
+    if (phase !== "session" || t < duration) return;
+    const id = window.setTimeout(() => void finish(true), 0);
+    return () => window.clearTimeout(id);
   }, [t, duration, phase, finish]);
 
   async function begin() {
@@ -254,7 +258,7 @@ export function SessionPlayer({
   }, []);
   useEffect(() => {
     if (phase !== "session") return;
-    wake();
+    const first = window.setTimeout(wake, 0);
     const onKey = (e: KeyboardEvent) => {
       wake();
       if (e.key === "Escape") void finish(false);
@@ -268,6 +272,7 @@ export function SessionPlayer({
     window.addEventListener("pointermove", wake);
     window.addEventListener("touchstart", wake);
     return () => {
+      window.clearTimeout(first);
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("pointermove", wake);
       window.removeEventListener("touchstart", wake);

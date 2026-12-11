@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { hasEntitlement } from "@/lib/commerce/entitlements";
 import { Stat } from "@/components/ui/kit";
 import { requireExpert } from "../lib";
+import { daysAgo } from "@/lib/clock";
 
 export const metadata: Metadata = { title: "Analytics" };
 
@@ -11,7 +12,7 @@ export const metadata: Metadata = { title: "Analytics" };
 export default async function AnalyticsPage() {
   const { viewer, expert } = await requireExpert();
   const allowed = expert.isDemo || (await hasEntitlement(viewer.id, "pro_analytics"));
-  const since = new Date(Date.now() - 90 * 86_400_000);
+  const since = daysAgo(90);
   const [bookings, followers, content, reviews, enrolments, registrations] = await Promise.all([
     prisma.booking.findMany({ where: { expertId: expert.id, createdAt: { gte: since }, status: { notIn: ["EXPIRED"] } }, select: { status: true, createdAt: true, serviceId: true } }),
     prisma.follow.count({ where: { expertId: expert.id } }),
