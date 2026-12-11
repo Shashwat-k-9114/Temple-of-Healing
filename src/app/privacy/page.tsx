@@ -20,6 +20,7 @@ export default function PrivacyPolicy() {
         <p>From <a href="/you/privacy">Privacy &amp; data</a> you can export your wellbeing data, delete Guide conversations, delete your entire journal, and switch Guide access and memory on or off. Deleting your account erases personal wellbeing data; records the law requires us to keep (such as invoices) are retained in anonymised form.</p>
         <h2>AI providers</h2>
         <p>When Temple Guide is enabled, the text you send — and any journal entries you explicitly share — is processed by the configured AI provider to generate a reply. Crisis detection runs on our own servers before anything is sent.</p>
+        <p>The default provider is GroqCloud (Groq, Inc., United States), used on its free tier. Groq&apos;s services agreement says it does not use API inputs or outputs to train models, and it may keep them for up to 30 days only to troubleshoot reliability or investigate abuse; we switch that storage off in Groqwe ask that this storage be switched off (zero data retention)apos;s data controls (zero data retention). If Groq is unavailable, a paid provider configured by our administrators may answer instead. This section is a draft pending legal review.</p>
       </div>
     </Container>
   );

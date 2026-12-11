@@ -95,7 +95,13 @@ export async function seedEcosystem(prisma: PrismaClient, opts: { demo: boolean 
   for (const t of templates) await prisma.emailTemplate.upsert({ where: { key: t.key }, update: {}, create: t });
 
   // ---- AI configuration (disabled until credentials exist; costs must be set from the provider's current price sheet)
+  // Groq's free tier (OpenAI-compatible API, no card required) is tried first; it
+  // stays inert until GROQ_API_KEY is set. Paid providers remain as failover.
+  // Negative priorities put the free providers ahead of existing rows without
+  // overwriting any priorities an administrator has already edited.
   const providers = [
+    { id: "groq-free-primary", provider: "openai_compatible", label: "Groq free tier — gpt-oss-120b", model: "openai/gpt-oss-120b", baseUrl: "https://api.groq.com/openai/v1", apiKeyEnv: "GROQ_API_KEY", enabled: true, priority: -2, maxOutputTokens: 900 },
+    { id: "groq-free-fallback", provider: "openai_compatible", label: "Groq free tier — gpt-oss-20b (fallback)", model: "openai/gpt-oss-20b", baseUrl: "https://api.groq.com/openai/v1", apiKeyEnv: "GROQ_API_KEY", enabled: true, priority: -1, maxOutputTokens: 900 },
     { id: "openai-primary", provider: "openai", label: "OpenAI (primary)", model: "gpt-4o-mini", apiKeyEnv: "OPENAI_API_KEY", enabled: true, priority: 0 },
     { id: "anthropic-fallback", provider: "anthropic", label: "Anthropic (fallback)", model: "claude-haiku-4-5", apiKeyEnv: "ANTHROPIC_API_KEY", enabled: true, priority: 1 },
   ];
